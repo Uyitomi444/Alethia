@@ -17,6 +17,7 @@ interface Case {
   submissionDate: string;
   priorityTier: PriorityTier;
   aiSummary: any;
+  isAppeal?: boolean;
 }
 
 const TOPIC_HEADERS = [
