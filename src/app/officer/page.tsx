@@ -28,7 +28,7 @@ const MOCK_CERTIFICATE: Certificate = {
   isAppealEligible: true
 };
 
-const MOCK_HISTORY = [
+const MOCK_HISTORY: { id: string, category: DeterminationCategory, issueDate: string, renewalDate: string }[] = [
   { id: "cert_8821", category: "FIT", issueDate: "2025-07-10", renewalDate: "2026-07-10" },
   { id: "cert_7190", category: "FIT", issueDate: "2024-07-12", renewalDate: "2025-07-12" }
 ];
