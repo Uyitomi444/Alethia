@@ -53,6 +53,15 @@ export async function POST(request: Request) {
     
   } catch (error: any) {
     console.error("Intake submission error:", error);
+    
+    // Check if it's a database connection/schema error
+    if (error.message && error.message.includes("PrismaClientInitializationError") || error.message.includes("does not exist")) {
+      return NextResponse.json({ 
+        success: false, 
+        error: "Database is not connected or tables are missing. On Vercel, ensure DATABASE_URL is set and run `npx prisma db push`." 
+      }, { status: 500 });
+    }
+
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }

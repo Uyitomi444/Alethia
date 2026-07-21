@@ -100,15 +100,17 @@ export default function OfficerIntakePortal() {
         })
       });
 
+      const responseData = await res.json();
+      
       if (!res.ok) {
-        throw new Error("Failed to submit intake.");
+        throw new Error(responseData.error || "Failed to submit intake.");
       }
 
       // Success, move to final screen
       setStep(6);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Submission failed. Please try again.");
+      alert("Submission failed: " + err.message);
     } finally {
       setIsSubmitting(false);
     }
