@@ -4,7 +4,7 @@ import Image from "next/image";
 export default function Home() {
   return (
     <div className="relative min-h-screen bg-[var(--background)] flex flex-col overflow-hidden">
-      
+
       {/* Muted Premium Background Gradients */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[var(--color-brand-green)]/10 dark:bg-[var(--color-brand-green)]/5 rounded-full blur-[120px] pointer-events-none mix-blend-multiply dark:mix-blend-screen" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[30%] h-[40%] bg-blue-500/10 dark:bg-blue-500/5 rounded-full blur-[120px] pointer-events-none mix-blend-multiply dark:mix-blend-screen" />
@@ -22,7 +22,7 @@ export default function Home() {
 
       {/* Main Hero Section */}
       <main className="relative z-10 flex-1 flex flex-col justify-center items-center text-center px-6 py-20 w-full max-w-5xl mx-auto">
-        
+
         <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-white shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 animate-fade-in-up">
           <Image src="/logo.jpg" alt="Alethia Logo" width={64} height={64} className="object-cover mix-blend-multiply" />
         </div>
@@ -40,7 +40,7 @@ export default function Home() {
 
         {/* Portal Entry Points */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-2xl animate-fade-in-up animation-delay-300">
-          
+
           <Link
             href="/intake"
             className="group relative flex flex-col items-center justify-center p-6 rounded-2xl bg-white dark:bg-[#111] border border-gray-200 dark:border-gray-800 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[var(--color-brand-green)]/50 transition-all duration-300 overflow-hidden"
@@ -102,9 +102,9 @@ export default function Home() {
             <h2 className="text-4xl font-serif font-medium text-foreground mb-4">The Assessment Protocol</h2>
             <p className="text-gray-500 max-w-2xl mx-auto text-lg">A rigorous, secure five-step pipeline designed to protect both the officer and the public.</p>
           </div>
-          
+
           <div className="flex flex-col lg:flex-row gap-4 overflow-x-auto pb-8 snap-x">
-            
+
             {/* Step 1 */}
             <div className="snap-center shrink-0 w-[280px] h-[220px] p-8 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm relative overflow-hidden flex flex-col justify-end group hover:shadow-md transition-shadow">
               <div className="absolute top-2 right-4 text-[120px] font-bold text-gray-50 dark:text-gray-900/50 leading-none select-none transition-transform group-hover:scale-110 duration-500">1</div>
