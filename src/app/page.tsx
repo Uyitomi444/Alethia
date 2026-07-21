@@ -78,37 +78,78 @@ export default function Home() {
 
         </div>
 
-        {/* How Alethia Works */}
-        <div className="w-full max-w-5xl mt-32 mb-10 text-left animate-fade-in-up animation-delay-300">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-extrabold text-foreground mb-4">How Alethia Works</h2>
-            <p className="text-gray-500 max-w-2xl mx-auto">A seamless, secure pipeline designed to protect both the officer and the public.</p>
+        {/* EDITORIAL STAT-BAND (Section 2 & 5) */}
+        <div className="w-full max-w-4xl mx-auto mt-20 mb-16 pt-12 border-t border-gray-200 dark:border-gray-800 flex flex-col md:flex-row justify-between items-center animate-fade-in-up animation-delay-300">
+          <div className="flex flex-col text-center md:text-left mb-8 md:mb-0">
+            <span className="text-5xl font-serif font-medium tracking-tight text-foreground">0</span>
+            <span className="text-sm font-bold text-gray-500 uppercase tracking-widest mt-3">Agencies Onboarded</span>
+          </div>
+          <div className="hidden md:block w-px h-16 bg-gray-200 dark:bg-gray-800"></div>
+          <div className="flex flex-col text-center md:text-left mb-8 md:mb-0">
+            <span className="text-5xl font-serif font-medium tracking-tight text-foreground">0</span>
+            <span className="text-sm font-bold text-gray-500 uppercase tracking-widest mt-3">Officers Cleared</span>
+          </div>
+          <div className="hidden md:block w-px h-16 bg-gray-200 dark:bg-gray-800"></div>
+          <div className="flex flex-col text-center md:text-left">
+            <span className="text-5xl font-serif font-medium tracking-tight text-foreground">Pending</span>
+            <span className="text-sm font-bold text-gray-500 uppercase tracking-widest mt-3">Active Assessments</span>
+          </div>
+        </div>
+
+        {/* NUMBERED STEP CARDS (Section 3) */}
+        <div className="w-full max-w-6xl mt-24 mb-10 text-left animate-fade-in-up animation-delay-300">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-serif font-medium text-foreground mb-4">The Assessment Protocol</h2>
+            <p className="text-gray-500 max-w-2xl mx-auto text-lg">A rigorous, secure five-step pipeline designed to protect both the officer and the public.</p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="p-6 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm relative">
-              <div className="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-[var(--color-brand-green)] text-white flex items-center justify-center font-bold shadow-md">1</div>
-              <h4 className="font-bold text-foreground mb-2 mt-2">Secure Intake</h4>
-              <p className="text-sm text-gray-500">Officers complete a confidential, guided self-assessment in a secure portal.</p>
-            </div>
+          <div className="flex flex-col lg:flex-row gap-4 overflow-x-auto pb-8 snap-x">
             
-            <div className="p-6 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm relative">
-              <div className="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold shadow-md">2</div>
-              <h4 className="font-bold text-foreground mb-2 mt-2">AI Organization</h4>
-              <p className="text-sm text-gray-500">Our clinical AI organizes the raw data against standardized psychological rubrics.</p>
+            {/* Step 1 */}
+            <div className="snap-center shrink-0 w-[280px] h-[220px] p-8 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm relative overflow-hidden flex flex-col justify-end group hover:shadow-md transition-shadow">
+              <div className="absolute top-2 right-4 text-[120px] font-bold text-gray-50 dark:text-gray-900/50 leading-none select-none transition-transform group-hover:scale-110 duration-500">1</div>
+              <div className="relative z-10">
+                <h4 className="font-bold text-xl text-foreground mb-3">Intake</h4>
+                <p className="text-sm text-gray-500 leading-relaxed">Officers complete a guided clinical self-report in a secure environment.</p>
+              </div>
             </div>
-            
-            <div className="p-6 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm relative">
-              <div className="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-purple-500 text-white flex items-center justify-center font-bold shadow-md">3</div>
-              <h4 className="font-bold text-foreground mb-2 mt-2">Expert Review</h4>
-              <p className="text-sm text-gray-500">Human psychiatrists review the AI summary and make the final fitness determination.</p>
+
+            {/* Step 2 */}
+            <div className="snap-center shrink-0 w-[280px] h-[220px] p-8 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm relative overflow-hidden flex flex-col justify-end group hover:shadow-md transition-shadow">
+              <div className="absolute top-2 right-4 text-[120px] font-bold text-gray-50 dark:text-gray-900/50 leading-none select-none transition-transform group-hover:scale-110 duration-500">2</div>
+              <div className="relative z-10">
+                <h4 className="font-bold text-xl text-foreground mb-3">AI Scoring</h4>
+                <p className="text-sm text-gray-500 leading-relaxed">Clinical AI maps raw responses to standardized psychological domains.</p>
+              </div>
             </div>
-            
-            <div className="p-6 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm relative">
-              <div className="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold shadow-md">4</div>
-              <h4 className="font-bold text-foreground mb-2 mt-2">Command Reporting</h4>
-              <p className="text-sm text-gray-500">Agencies receive anonymized clearance statuses—never raw clinical details.</p>
+
+            {/* Step 3 */}
+            <div className="snap-center shrink-0 w-[280px] h-[220px] p-8 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm relative overflow-hidden flex flex-col justify-end group hover:shadow-md transition-shadow">
+              <div className="absolute top-2 right-4 text-[120px] font-bold text-gray-50 dark:text-gray-900/50 leading-none select-none transition-transform group-hover:scale-110 duration-500">3</div>
+              <div className="relative z-10">
+                <h4 className="font-bold text-xl text-foreground mb-3">Tiering</h4>
+                <p className="text-sm text-gray-500 leading-relaxed">Cases are automatically prioritized based on acute risk indicators.</p>
+              </div>
             </div>
+
+            {/* Step 4 */}
+            <div className="snap-center shrink-0 w-[280px] h-[220px] p-8 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm relative overflow-hidden flex flex-col justify-end group hover:shadow-md transition-shadow">
+              <div className="absolute top-2 right-4 text-[120px] font-bold text-gray-50 dark:text-gray-900/50 leading-none select-none transition-transform group-hover:scale-110 duration-500">4</div>
+              <div className="relative z-10">
+                <h4 className="font-bold text-xl text-foreground mb-3">Review</h4>
+                <p className="text-sm text-gray-500 leading-relaxed">Senior psychiatrists evaluate the file and issue a final clinical judgment.</p>
+              </div>
+            </div>
+
+            {/* Step 5 */}
+            <div className="snap-center shrink-0 w-[280px] h-[220px] p-8 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm relative overflow-hidden flex flex-col justify-end group hover:shadow-md transition-shadow">
+              <div className="absolute top-2 right-4 text-[120px] font-bold text-gray-50 dark:text-gray-900/50 leading-none select-none transition-transform group-hover:scale-110 duration-500">5</div>
+              <div className="relative z-10">
+                <h4 className="font-bold text-xl text-foreground mb-3">Certified</h4>
+                <p className="text-sm text-gray-500 leading-relaxed">Command receives an anonymized fitness status to inform deployment.</p>
+              </div>
+            </div>
+
           </div>
         </div>
       </main>

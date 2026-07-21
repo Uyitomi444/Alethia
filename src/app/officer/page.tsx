@@ -135,35 +135,41 @@ export default function OfficerDashboard() {
 
       <main className="max-w-4xl mx-auto p-6 pt-10 space-y-8 animate-in fade-in duration-500">
         
-        {/* CURRENT STATUS WIDGET */}
-        <section className="bg-white dark:bg-[#111] border dark:border-gray-800 rounded-lg p-8 shadow-sm">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8 border-b dark:border-gray-800 pb-6">
+        {/* CURRENT STATUS WIDGET-CARD */}
+        <section className="bg-white dark:bg-[#111] border border-gray-100 dark:border-gray-800 rounded-2xl p-10 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-2 bg-gray-100 dark:bg-gray-800">
+            <div className={`h-full ${statusDisplay.color.split(' ')[0]}`}></div>
+          </div>
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10 pb-8 border-b border-gray-100 dark:border-gray-800">
             <div>
-              <h2 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Current Certification Status</h2>
-              <div className={`inline-block px-4 py-2 rounded font-bold text-xl ${statusDisplay.color}`}>
+              <h2 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-3">Official Certification Status</h2>
+              <div className={`inline-block px-5 py-3 rounded-lg font-bold text-2xl shadow-sm ${statusDisplay.color}`}>
                 {statusDisplay.label}
               </div>
             </div>
             <button 
               onClick={() => setShowCertModal(true)}
-              className="text-[var(--color-brand-green)] font-medium border border-[var(--color-brand-green)] px-4 py-2 rounded hover:bg-[var(--color-brand-green)] hover:text-white transition-colors"
+              className="text-[var(--color-brand-green)] font-medium border-2 border-[var(--color-brand-green)] px-6 py-3 rounded-lg hover:bg-[var(--color-brand-green)] hover:text-white transition-colors shadow-sm"
             >
               View Official Certificate
             </button>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-8">
             <div>
-              <h3 className="font-bold text-foreground mb-2">What this means for your duties</h3>
-              <p className="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">
+              <h3 className="font-semibold text-lg text-foreground mb-3">What this means for your duties</h3>
+              <p className="text-gray-600 dark:text-gray-400 leading-relaxed max-w-3xl text-md">
                 {getCategoryExplanation(cert.category)}
               </p>
             </div>
 
             {cert.functionalLimitations && (
-              <div className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-900/50 p-4 rounded text-amber-900 dark:text-amber-400">
-                <h4 className="font-bold uppercase text-xs mb-2 tracking-wider">Required Limitations</h4>
-                <p className="font-medium">{cert.functionalLimitations}</p>
+              <div className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-900/50 p-6 rounded-xl text-amber-900 dark:text-amber-400 shadow-sm">
+                <h4 className="font-bold uppercase text-xs mb-3 tracking-wider flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  Required Limitations
+                </h4>
+                <p className="font-medium text-sm leading-relaxed">{cert.functionalLimitations}</p>
               </div>
             )}
           </div>
@@ -171,44 +177,48 @@ export default function OfficerDashboard() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           
-          {/* RENEWAL TIMELINE */}
-          <section className="bg-white dark:bg-[#111] border dark:border-gray-800 rounded-lg p-6 shadow-sm">
-            <h3 className="font-bold text-lg mb-6 flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-500"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          {/* RENEWAL TIMELINE WIDGET-CARD */}
+          <section className="bg-white dark:bg-[#111] border border-gray-100 dark:border-gray-800 rounded-2xl p-8 shadow-sm">
+            <h3 className="font-semibold text-lg mb-8 flex items-center gap-3">
+              <span className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-500 flex items-center justify-center shadow-inner">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
               Renewal Timeline
             </h3>
             
-            <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-900/50 p-4 rounded-lg mb-6">
-              <div className="text-sm text-blue-800 dark:text-blue-400 font-bold uppercase tracking-wider mb-1">Next Reassessment Due</div>
-              <div className="text-2xl font-bold text-blue-900 dark:text-blue-300">{cert.renewalDate}</div>
-              <div className="text-sm text-blue-700 dark:text-blue-400 mt-2">in 26 days</div>
+            <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 p-6 rounded-xl mb-8 shadow-sm">
+              <div className="text-xs text-blue-800 dark:text-blue-400 font-bold uppercase tracking-widest mb-2">Next Reassessment Due</div>
+              <div className="text-3xl font-extrabold text-blue-900 dark:text-blue-300">{cert.renewalDate}</div>
+              <div className="text-sm text-blue-700 dark:text-blue-400 mt-2 font-medium">in 26 days</div>
             </div>
 
-            <div className="border-t dark:border-gray-800 pt-6">
-              <h4 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4">Past History</h4>
-              <ul className="space-y-4 text-sm relative border-l-2 border-gray-200 dark:border-gray-800 ml-2 pl-4">
+            <div className="border-t border-gray-100 dark:border-gray-800 pt-8">
+              <h4 className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-6">Past History</h4>
+              <ul className="space-y-6 text-sm relative border-l-2 border-gray-100 dark:border-gray-800 ml-3 pl-6">
                 {MOCK_HISTORY.map((h, i) => (
                   <li key={i} className="relative">
-                    <div className="absolute w-3 h-3 bg-gray-300 dark:bg-gray-700 rounded-full -left-[23px] top-1"></div>
-                    <div className="font-medium text-foreground">{getStatusDisplay(h.category).label}</div>
-                    <div className="text-gray-500 text-xs mt-1">{h.issueDate} &rarr; {h.renewalDate}</div>
+                    <div className="absolute w-4 h-4 bg-gray-200 dark:bg-gray-700 rounded-full -left-[33px] top-0 border-4 border-white dark:border-[#111] shadow-sm"></div>
+                    <div className="font-bold text-foreground mb-1">{getStatusDisplay(h.category).label}</div>
+                    <div className="text-gray-500 text-xs font-medium">{h.issueDate} &rarr; {h.renewalDate}</div>
                   </li>
                 ))}
               </ul>
             </div>
           </section>
 
-          {/* APPEAL SECTION */}
+          {/* APPEAL WIDGET-CARD */}
           {(cert.category === "RESTRICTED" || cert.category === "UNFIT") && cert.isAppealEligible && (
-            <section className="bg-white dark:bg-[#111] border dark:border-gray-800 rounded-lg p-6 shadow-sm flex flex-col">
-              <h3 className="font-bold text-lg mb-4 flex items-center gap-2 text-purple-700 dark:text-purple-400">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+            <section className="bg-white dark:bg-[#111] border border-gray-100 dark:border-gray-800 rounded-2xl p-8 shadow-sm flex flex-col">
+              <h3 className="font-semibold text-lg mb-6 flex items-center gap-3 text-purple-700 dark:text-purple-400">
+                <span className="w-10 h-10 rounded-full bg-purple-50 dark:bg-purple-900/20 text-purple-600 flex items-center justify-center shadow-inner">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+                </span>
                 Request a Second Review
               </h3>
               
               {!appealRequested ? (
                 <>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-6 leading-relaxed flex-1">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-8 leading-relaxed flex-1">
                     If you believe this determination does not accurately reflect your current readiness, you have the right to request an independent second review. 
                     <br/><br/>
                     Your file will be routed to a <strong>different senior clinician</strong> who was not involved in your initial assessment for a fresh evaluation.
@@ -218,19 +228,19 @@ export default function OfficerDashboard() {
                       alert("Backend Transaction: Certificate locked. IntakeSession routed to unassigned pool. Original psychiatrist excluded.");
                       setAppealRequested(true);
                     }}
-                    className="w-full bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 font-bold py-3 rounded hover:bg-purple-200 dark:hover:bg-purple-900/50 transition-colors"
+                    className="w-full bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 font-bold py-4 rounded-xl hover:bg-purple-200 dark:hover:bg-purple-900/50 transition-colors shadow-sm"
                   >
                     Initiate Second Review
                   </button>
                 </>
               ) : (
-                <div className="bg-purple-50 dark:bg-purple-900/10 border border-purple-200 dark:border-purple-900/50 p-4 rounded flex-1 flex flex-col justify-center items-center text-center">
-                  <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 rounded-full flex items-center justify-center mb-4">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <div className="bg-purple-50 dark:bg-purple-900/10 border border-purple-200 dark:border-purple-900/50 p-6 rounded-xl flex-1 flex flex-col justify-center items-center text-center shadow-inner">
+                  <div className="w-16 h-16 bg-white dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 rounded-full flex items-center justify-center mb-6 shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   </div>
-                  <h4 className="font-bold text-purple-900 dark:text-purple-300 mb-2">Review Requested</h4>
-                  <p className="text-sm text-purple-800 dark:text-purple-400">
-                    Your file is now in the queue for a different clinician to review. You will receive an updated determination within <strong>5 business days</strong>. No further action is required from you at this time.
+                  <h4 className="font-bold text-lg text-purple-900 dark:text-purple-300 mb-3">Review Requested</h4>
+                  <p className="text-sm text-purple-800 dark:text-purple-400 leading-relaxed max-w-xs">
+                    Your file is now in the queue for a different clinician to review. You will receive an updated determination within <strong>5 business days</strong>.
                   </p>
                 </div>
               )}
@@ -239,6 +249,20 @@ export default function OfficerDashboard() {
 
         </div>
       </main>
+
+      {/* FLOATING NOTIFICATION CARD (Section 4) */}
+      <div className="fixed bottom-6 right-6 max-w-sm animate-in slide-in-from-right-8 fade-in duration-700 z-50">
+        <div className="bg-white dark:bg-[#1a1a1a] p-4 rounded-xl shadow-lg border border-gray-100 dark:border-gray-800 flex items-start gap-4">
+          <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 shrink-0 shadow-inner">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          </div>
+          <div className="flex-1">
+            <h4 className="font-bold text-sm text-foreground mb-1">Renewal Due Soon</h4>
+            <p className="text-xs text-gray-500 leading-relaxed">Your certification expires in 26 days. Please schedule your intake self-assessment when ready.</p>
+          </div>
+          <button className="text-gray-400 hover:text-foreground shrink-0 p-1">✕</button>
+        </div>
+      </div>
 
       {renderCertificateModal()}
     </div>

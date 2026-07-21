@@ -65,64 +65,77 @@ export default function AgencyDashboard() {
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
     return (
-      <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="space-y-12 animate-in fade-in duration-500">
         <h2 className="text-2xl font-bold tracking-tight">Agency Overview</h2>
         
-        {/* SUMMARY CARDS */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-          {Object.entries(counts).map(([key, val]) => (
-            <div key={key} className="bg-white dark:bg-[#111] p-4 rounded-lg border dark:border-gray-800 shadow-sm text-center">
-              <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 line-clamp-1" title={key.replace(/_/g, " ")}>{key.replace(/_/g, " ")}</div>
-              <div className="text-3xl font-bold text-foreground">{val}</div>
-            </div>
-          ))}
+        {/* 1. BOLD STAT-BAND */}
+        <div className="flex flex-col md:flex-row justify-between items-center pb-8 border-b border-gray-100 dark:border-gray-800">
+          <div className="flex flex-col w-full md:w-auto text-center md:text-left mb-6 md:mb-0">
+            <span className="text-4xl font-extrabold tracking-tight">{total}</span>
+            <span className="text-sm font-medium text-gray-500 mt-1">Total Active Officers</span>
+          </div>
+          <div className="hidden md:block w-px h-12 bg-gray-200 dark:bg-gray-800"></div>
+          <div className="flex flex-col w-full md:w-auto text-center md:text-left mb-6 md:mb-0">
+            <span className="text-4xl font-extrabold tracking-tight text-[var(--color-brand-green)]">{Math.round((counts.FIT + counts.FIT_WITH_MONITORING)/total * 100)}%</span>
+            <span className="text-sm font-medium text-gray-500 mt-1">Currently Certified</span>
+          </div>
+          <div className="hidden md:block w-px h-12 bg-gray-200 dark:bg-gray-800"></div>
+          <div className="flex flex-col w-full md:w-auto text-center md:text-left mb-6 md:mb-0">
+            <span className="text-4xl font-extrabold tracking-tight">4.2<span className="text-2xl font-medium text-gray-400">d</span></span>
+            <span className="text-sm font-medium text-gray-500 mt-1">Avg. Review Turnaround</span>
+          </div>
+          <div className="hidden md:block w-px h-12 bg-gray-200 dark:bg-gray-800"></div>
+          <div className="flex flex-col w-full md:w-auto text-center md:text-left">
+            <span className="text-4xl font-extrabold tracking-tight text-red-600 dark:text-red-500">12</span>
+            <span className="text-sm font-medium text-gray-500 mt-1">Renewals Overdue</span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* VISUAL BREAKDOWN (MOCK DONUT) */}
-          <div className="bg-white dark:bg-[#111] border dark:border-gray-800 rounded-lg p-6 shadow-sm">
-            <h3 className="font-bold mb-6 text-foreground">Certification Status Distribution</h3>
-            <div className="flex items-center gap-8">
+          {/* 2. WIDGET-CARD: Certification Status Distribution */}
+          <div className="bg-white dark:bg-[#111] border border-gray-100 dark:border-gray-800 rounded-2xl p-10 shadow-sm">
+            <h3 className="font-semibold text-lg text-foreground mb-8">Certification Distribution</h3>
+            <div className="flex items-center gap-10">
               {/* Fake Donut Chart via CSS conic-gradient */}
-              <div className="w-48 h-48 rounded-full flex items-center justify-center shrink-0" style={{
+              <div className="w-48 h-48 rounded-full flex items-center justify-center shrink-0 shadow-inner" style={{
                 background: "conic-gradient(#22c55e 0% 60%, #eab308 60% 70%, #f97316 70% 75%, #ef4444 75% 77%, #a855f7 77% 85%, #f3f4f6 85% 100%)"
               }}>
-                <div className="w-32 h-32 bg-white dark:bg-[#111] rounded-full flex flex-col items-center justify-center">
+                <div className="w-32 h-32 bg-white dark:bg-[#111] rounded-full flex flex-col items-center justify-center shadow-md">
                   <span className="text-2xl font-bold">{total}</span>
-                  <span className="text-xs text-gray-500 uppercase">Total</span>
+                  <span className="text-xs text-gray-500 uppercase tracking-wider font-bold mt-1">Total</span>
                 </div>
               </div>
-              <ul className="space-y-3 text-sm">
-                <li className="flex items-center gap-2"><div className="w-3 h-3 bg-green-500 rounded-sm"></div> Fit ({Math.round(counts.FIT/total*100)}%)</li>
-                <li className="flex items-center gap-2"><div className="w-3 h-3 bg-yellow-500 rounded-sm"></div> Monitoring ({Math.round(counts.FIT_WITH_MONITORING/total*100)}%)</li>
-                <li className="flex items-center gap-2"><div className="w-3 h-3 bg-orange-500 rounded-sm"></div> Restricted</li>
-                <li className="flex items-center gap-2"><div className="w-3 h-3 bg-red-500 rounded-sm"></div> Unfit</li>
-                <li className="flex items-center gap-2"><div className="w-3 h-3 bg-purple-500 rounded-sm"></div> Pending Review</li>
+              <ul className="space-y-4 text-sm w-full">
+                <li className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-3 h-3 bg-green-500 rounded-full shadow-sm"></div> <span className="font-medium text-gray-700 dark:text-gray-300">Fully Cleared</span></div> <span className="font-bold">{Math.round(counts.FIT/total*100)}%</span></li>
+                <li className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-3 h-3 bg-yellow-500 rounded-full shadow-sm"></div> <span className="font-medium text-gray-700 dark:text-gray-300">Monitoring</span></div> <span className="font-bold">{Math.round(counts.FIT_WITH_MONITORING/total*100)}%</span></li>
+                <li className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-3 h-3 bg-orange-500 rounded-full shadow-sm"></div> <span className="font-medium text-gray-700 dark:text-gray-300">Restricted</span></div> <span className="font-bold text-gray-400">{counts.RESTRICTED}</span></li>
+                <li className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-3 h-3 bg-red-500 rounded-full shadow-sm"></div> <span className="font-medium text-gray-700 dark:text-gray-300">Unfit</span></div> <span className="font-bold text-gray-400">{counts.UNFIT}</span></li>
+                <li className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-3 h-3 bg-purple-500 rounded-full shadow-sm"></div> <span className="font-medium text-gray-700 dark:text-gray-300">Pending Review</span></div> <span className="font-bold text-gray-400">{counts.PENDING}</span></li>
               </ul>
             </div>
           </div>
 
-          {/* UPCOMING RENEWALS */}
-          <div className="bg-white dark:bg-[#111] border dark:border-gray-800 rounded-lg p-6 shadow-sm flex flex-col">
-            <h3 className="font-bold mb-2 text-foreground">Upcoming Renewals</h3>
-            <p className="text-sm text-gray-500 mb-6">Officers due for reassessment in the near term.</p>
+          {/* 3. WIDGET-CARD: Upcoming Renewals */}
+          <div className="bg-white dark:bg-[#111] border border-gray-100 dark:border-gray-800 rounded-2xl p-10 shadow-sm flex flex-col">
+            <h3 className="font-semibold text-lg text-foreground mb-2">Upcoming Renewals</h3>
+            <p className="text-sm text-gray-500 mb-8">Officers due for reassessment in the near term.</p>
             
             <div className="space-y-4 flex-1">
-              <div className="flex items-center justify-between p-3 border dark:border-gray-800 rounded bg-red-50 dark:bg-red-900/10">
-                <span className="font-bold text-red-800 dark:text-red-400">Next 30 Days</span>
-                <span className="text-xl font-bold text-red-600 dark:text-red-500">12 Officers</span>
+              <div className="flex items-center justify-between p-4 border border-red-100 dark:border-red-900/30 rounded-xl bg-red-50 dark:bg-red-900/10 shadow-sm">
+                <span className="font-semibold text-red-800 dark:text-red-400">Next 30 Days</span>
+                <span className="text-2xl font-bold text-red-600 dark:text-red-500">12</span>
               </div>
-              <div className="flex items-center justify-between p-3 border dark:border-gray-800 rounded bg-orange-50 dark:bg-orange-900/10">
-                <span className="font-bold text-orange-800 dark:text-orange-400">Next 60 Days</span>
-                <span className="text-xl font-bold text-orange-600 dark:text-orange-500">28 Officers</span>
+              <div className="flex items-center justify-between p-4 border border-orange-100 dark:border-orange-900/30 rounded-xl bg-orange-50 dark:bg-orange-900/10 shadow-sm">
+                <span className="font-semibold text-orange-800 dark:text-orange-400">Next 60 Days</span>
+                <span className="text-2xl font-bold text-orange-600 dark:text-orange-500">28</span>
               </div>
-              <div className="flex items-center justify-between p-3 border dark:border-gray-800 rounded bg-blue-50 dark:bg-blue-900/10">
-                <span className="font-bold text-blue-800 dark:text-blue-400">Next 90 Days</span>
-                <span className="text-xl font-bold text-blue-600 dark:text-blue-500">45 Officers</span>
+              <div className="flex items-center justify-between p-4 border border-blue-100 dark:border-blue-900/30 rounded-xl bg-blue-50 dark:bg-blue-900/10 shadow-sm">
+                <span className="font-semibold text-blue-800 dark:text-blue-400">Next 90 Days</span>
+                <span className="text-2xl font-bold text-blue-600 dark:text-blue-500">45</span>
               </div>
             </div>
 
-            <button className="w-full mt-6 py-2 border border-[var(--color-brand-green)] text-[var(--color-brand-green)] font-medium rounded hover:bg-[var(--color-brand-green)] hover:text-white transition-colors text-sm">
+            <button className="w-full mt-8 py-3 bg-[var(--color-brand-charcoal)] text-white font-medium rounded-lg hover:bg-black transition-colors shadow-sm">
               Bulk Invite 30-Day Cohort &rarr;
             </button>
           </div>
