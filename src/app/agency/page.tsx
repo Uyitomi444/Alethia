@@ -1,339 +1,747 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import React, { useState, useEffect } from "react";
 
-// ----------------------------------------------------------------------
-// DATA TYPES & STRICT MOCKS (No Clinical Fields Allowed)
-// ----------------------------------------------------------------------
-type DeterminationCategory = "FIT" | "FIT_WITH_MONITORING" | "RESTRICTED" | "UNFIT" | "PENDING" | "NOT_STARTED";
+type AgencyTab = "dashboard" | "roster" | "registry" | "analytics";
 
-interface OfficerRosterItem {
-  id: string;
-  fullName: string;
-  badgeNumber: string;
+interface Officer {
+  badge: string;
+  name: string;
   rank: string;
-  unitCommand: string;
-  status: DeterminationCategory;
-  renewalDate: string | null;
-  isAppealEligible: boolean;
+  unit: string;
+  firearm: boolean;
 }
 
-// Ensure these mock records contain NO clinical narrative whatsoever
-const MOCK_ROSTER: OfficerRosterItem[] = [
-  { id: "o1", fullName: "Oluwaseun Adebayo", badgeNumber: "NPR-4921", rank: "Inspector", unitCommand: "Rapid Response Squad (RRS)", status: "RESTRICTED", renewalDate: "2026-08-15", isAppealEligible: true },
-  { id: "o2", fullName: "Chidi Nwachukwu", badgeNumber: "NPR-1022", rank: "Corporal", unitCommand: "Traffic Division", status: "PENDING", renewalDate: null, isAppealEligible: false },
-  { id: "o3", fullName: "Amina Bello", badgeNumber: "NPR-881", rank: "Sergeant", unitCommand: "CID", status: "FIT", renewalDate: "2027-01-10", isAppealEligible: false },
-  { id: "o4", fullName: "Emeka Okafor", badgeNumber: "NPR-441", rank: "DSP", unitCommand: "Cybercrime Unit", status: "FIT_WITH_MONITORING", renewalDate: "2026-12-01", isAppealEligible: false },
-  { id: "o5", fullName: "Zainab Usman", badgeNumber: "NPR-992", rank: "Inspector", unitCommand: "Rapid Response Squad (RRS)", status: "NOT_STARTED", renewalDate: null, isAppealEligible: false },
+const INITIAL_ROSTER: Officer[] = [
+  { badge: "NPF/AR/118432", name: "Insp. C. Adeyemi", rank: "Inspector", unit: "Mobile Force Sqn 3", firearm: true },
+  { badge: "NPF/AR/118440", name: "Sgt. F. Okonkwo", rank: "Sergeant", unit: "Area Command 2", firearm: true },
+  { badge: "NPF/AR/118455", name: "Cst. M. Ibrahim", rank: "Constable", unit: "Area Command 2", firearm: false },
+  { badge: "NPF/AR/118461", name: "ASP T. Danladi", rank: "Asst. Superintendent", unit: "Special Protection Unit", firearm: true },
+  { badge: "NPF/AR/118470", name: "DSP K. Eze", rank: "Deputy Superintendent", unit: "Command HQ", firearm: true },
+  { badge: "NPF/AR/118488", name: "Cpl. J. Bello", rank: "Corporal", unit: "Mobile Force Sqn 3", firearm: false },
 ];
 
-// ----------------------------------------------------------------------
-// COMPONENTS
-// ----------------------------------------------------------------------
+interface CertRecord {
+  badge: string;
+  name: string;
+  rank: string;
+  unit: string;
+  status: "FIT" | "FIT WITH MONITORING" | "RESTRICTED" | "EXPIRED";
+  limitations: string;
+  issued: string;
+  expires: string;
+  expSoon: boolean;
+}
 
-export default function AgencyDashboard() {
-  const [activeTab, setActiveTab] = useState<"OVERVIEW" | "ROSTER" | "ANALYTICS">("OVERVIEW");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterUnit, setFilterUnit] = useState("ALL");
+const CERTS: CertRecord[] = [
+  { badge: "NPF/AR/118432", name: "Insp. C. Adeyemi", rank: "Inspector", unit: "Mobile Force Sqn 3", status: "FIT", limitations: "None", issued: "12 Feb 2026", expires: "12 Feb 2027", expSoon: false },
+  { badge: "NPF/AR/118440", name: "Sgt. F. Okonkwo", rank: "Sergeant", unit: "Area Command 2", status: "FIT WITH MONITORING", limitations: "Quarterly clinical follow-up", issued: "03 Jan 2026", expires: "03 Jan 2027", expSoon: false },
+  { badge: "NPF/AR/118455", name: "Cst. M. Ibrahim", rank: "Constable", unit: "Area Command 2", status: "RESTRICTED", limitations: "Desk assignment only; no firearm authorization", issued: "20 Nov 2025", expires: "20 Aug 2026", expSoon: true },
+  { badge: "NPF/AR/118461", name: "ASP T. Danladi", rank: "Asst. Superintendent", unit: "Special Protection Unit", status: "FIT", limitations: "None", issued: "15 Mar 2026", expires: "15 Mar 2027", expSoon: false },
+  { badge: "NPF/AR/118470", name: "DSP K. Eze", rank: "Deputy Superintendent", unit: "Command HQ", status: "EXPIRED", limitations: "—", issued: "01 Jun 2025", expires: "01 Jun 2026", expSoon: true },
+];
 
-  const filteredRoster = MOCK_ROSTER.filter(o => {
-    if (filterUnit !== "ALL" && o.unitCommand !== filterUnit) return false;
-    if (searchQuery && !o.fullName.toLowerCase().includes(searchQuery.toLowerCase()) && !o.badgeNumber.toLowerCase().includes(searchQuery.toLowerCase())) return false;
-    return true;
-  });
+const STATUS_STYLE = {
+  FIT: { bg: "#1B733914", color: "#1B7339" },
+  "FIT WITH MONITORING": { bg: "#1B733914", color: "#1B7339" },
+  RESTRICTED: { bg: "#b8791f14", color: "#b8791f" },
+  EXPIRED: { bg: "#b83a2f14", color: "#b83a2f" },
+};
 
-  const getStatusColor = (status: DeterminationCategory) => {
-    switch(status) {
-      case "FIT": return "text-green-700 bg-green-100 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-900";
-      case "FIT_WITH_MONITORING": return "text-yellow-700 bg-yellow-100 dark:bg-yellow-900/30 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900";
-      case "RESTRICTED": return "text-orange-800 bg-orange-100 dark:bg-orange-900/30 dark:text-orange-400 border-orange-200 dark:border-orange-900";
-      case "UNFIT": return "text-red-800 bg-red-100 dark:bg-red-900/30 dark:text-red-500 border-red-200 dark:border-red-900";
-      case "PENDING": return "text-purple-800 bg-purple-100 dark:bg-purple-900/30 dark:text-purple-400 border-purple-200 dark:border-purple-900";
-      default: return "text-gray-600 bg-gray-100 dark:bg-gray-800 dark:text-gray-400 border-gray-200 dark:border-gray-700";
+const FIELD_MAPPINGS = [
+  { csvCol: "full_name", field: "Name" },
+  { csvCol: "svc_no", field: "Badge Number" },
+  { csvCol: "grade", field: "Rank" },
+  { csvCol: "posting", field: "Unit" },
+];
+
+const VALIDATION_ERRORS = [
+  { row: 14, msg: "Duplicate badge number NPF/AR/118440" },
+  { row: 37, msg: "Missing required field: Rank" },
+];
+
+const COMMAND_MATRIX = [
+  { command: "Lagos State Command", officers: 340, pct: 92 },
+  { command: "Ogun State Command", officers: 210, pct: 88 },
+  { command: "Mobile Force Sqn 3", officers: 64, pct: 81 },
+  { command: "Special Protection Unit", officers: 7, pct: 0, suppressed: true },
+  { command: "Command HQ Detail", officers: 22, pct: 95 },
+];
+
+export default function AgencyPortalPage() {
+  const [tab, setTab] = useState<AgencyTab>("dashboard");
+
+  // Roster State
+  const [roster, setRoster] = useState<Officer[]>(INITIAL_ROSTER);
+  const [rosterChecked, setRosterChecked] = useState<Record<string, boolean>>({});
+  const [showImport, setShowImport] = useState(false);
+
+  // Registry State
+  const [regSearch, setRegSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [showCert, setShowCert] = useState(false);
+  const [activeCertBadge, setActiveCertBadge] = useState<string | null>(null);
+
+  // Toast State
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (toast) {
+      const timer = setTimeout(() => setToast(null), 3200);
+      return () => clearTimeout(timer);
     }
+  }, [toast]);
+
+  // Donut calculations
+  const fitCount = 248;
+  const monitorCount = 42;
+  const restrictedCount = 18;
+  const pendingCount = 32;
+  const totalOfficers = fitCount + monitorCount + restrictedCount + pendingCount;
+  const fitPct = Math.round((fitCount / totalOfficers) * 100);
+
+  const a1 = (fitCount / totalOfficers) * 360;
+  const a2 = a1 + (monitorCount / totalOfficers) * 360;
+  const a3 = a2 + (restrictedCount / totalOfficers) * 360;
+  const donutGradient = `conic-gradient(#1B7339 0deg ${a1}deg, #5fd18a ${a1}deg ${a2}deg, #b8791f ${a2}deg ${a3}deg, #b83a2f ${a3}deg 360deg)`;
+
+  const handleToggleRoster = (badge: string) => {
+    setRosterChecked((prev) => ({ ...prev, [badge]: !prev[badge] }));
   };
 
-  const getStatusLabel = (status: DeterminationCategory) => status.replace(/_/g, " ");
-
-  // ----------------------------------------------------------------------
-  // VIEW: OVERVIEW
-  // ----------------------------------------------------------------------
-  const renderOverview = () => {
-    const counts = { FIT: 142, FIT_WITH_MONITORING: 18, RESTRICTED: 5, UNFIT: 2, PENDING: 12, NOT_STARTED: 45 };
-    const total = Object.values(counts).reduce((a, b) => a + b, 0);
-
-    return (
-      <div className="space-y-12 animate-in fade-in duration-500">
-        <h2 className="text-2xl font-bold tracking-tight">Agency Overview</h2>
-        
-        {/* 1. BOLD STAT-BAND */}
-        <div className="flex flex-col md:flex-row justify-between items-center pb-8 border-b border-gray-100 dark:border-gray-800">
-          <div className="flex flex-col w-full md:w-auto text-center md:text-left mb-6 md:mb-0">
-            <span className="text-4xl font-extrabold tracking-tight">{total}</span>
-            <span className="text-sm font-medium text-gray-500 mt-1">Total Active Officers</span>
-          </div>
-          <div className="hidden md:block w-px h-12 bg-gray-200 dark:bg-gray-800"></div>
-          <div className="flex flex-col w-full md:w-auto text-center md:text-left mb-6 md:mb-0">
-            <span className="text-4xl font-extrabold tracking-tight text-[var(--color-brand-green)]">{Math.round((counts.FIT + counts.FIT_WITH_MONITORING)/total * 100)}%</span>
-            <span className="text-sm font-medium text-gray-500 mt-1">Currently Certified</span>
-          </div>
-          <div className="hidden md:block w-px h-12 bg-gray-200 dark:bg-gray-800"></div>
-          <div className="flex flex-col w-full md:w-auto text-center md:text-left mb-6 md:mb-0">
-            <span className="text-4xl font-extrabold tracking-tight">4.2<span className="text-2xl font-medium text-gray-400">d</span></span>
-            <span className="text-sm font-medium text-gray-500 mt-1">Avg. Review Turnaround</span>
-          </div>
-          <div className="hidden md:block w-px h-12 bg-gray-200 dark:bg-gray-800"></div>
-          <div className="flex flex-col w-full md:w-auto text-center md:text-left">
-            <span className="text-4xl font-extrabold tracking-tight text-red-600 dark:text-red-500">12</span>
-            <span className="text-sm font-medium text-gray-500 mt-1">Renewals Overdue</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* 2. WIDGET-CARD: Certification Status Distribution */}
-          <div className="bg-white dark:bg-[#111] border border-gray-100 dark:border-gray-800 rounded-2xl p-10 shadow-sm">
-            <h3 className="font-semibold text-lg text-foreground mb-8">Certification Distribution</h3>
-            <div className="flex items-center gap-10">
-              {/* Fake Donut Chart via CSS conic-gradient */}
-              <div className="w-48 h-48 rounded-full flex items-center justify-center shrink-0 shadow-inner" style={{
-                background: "conic-gradient(#22c55e 0% 60%, #eab308 60% 70%, #f97316 70% 75%, #ef4444 75% 77%, #a855f7 77% 85%, #f3f4f6 85% 100%)"
-              }}>
-                <div className="w-32 h-32 bg-white dark:bg-[#111] rounded-full flex flex-col items-center justify-center shadow-md">
-                  <span className="text-2xl font-bold">{total}</span>
-                  <span className="text-xs text-gray-500 uppercase tracking-wider font-bold mt-1">Total</span>
-                </div>
-              </div>
-              <ul className="space-y-4 text-sm w-full">
-                <li className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-3 h-3 bg-green-500 rounded-full shadow-sm"></div> <span className="font-medium text-gray-700 dark:text-gray-300">Fully Cleared</span></div> <span className="font-bold">{Math.round(counts.FIT/total*100)}%</span></li>
-                <li className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-3 h-3 bg-yellow-500 rounded-full shadow-sm"></div> <span className="font-medium text-gray-700 dark:text-gray-300">Monitoring</span></div> <span className="font-bold">{Math.round(counts.FIT_WITH_MONITORING/total*100)}%</span></li>
-                <li className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-3 h-3 bg-orange-500 rounded-full shadow-sm"></div> <span className="font-medium text-gray-700 dark:text-gray-300">Restricted</span></div> <span className="font-bold text-gray-400">{counts.RESTRICTED}</span></li>
-                <li className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-3 h-3 bg-red-500 rounded-full shadow-sm"></div> <span className="font-medium text-gray-700 dark:text-gray-300">Unfit</span></div> <span className="font-bold text-gray-400">{counts.UNFIT}</span></li>
-                <li className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-3 h-3 bg-purple-500 rounded-full shadow-sm"></div> <span className="font-medium text-gray-700 dark:text-gray-300">Pending Review</span></div> <span className="font-bold text-gray-400">{counts.PENDING}</span></li>
-              </ul>
-            </div>
-          </div>
-
-          {/* 3. WIDGET-CARD: Upcoming Renewals */}
-          <div className="bg-white dark:bg-[#111] border border-gray-100 dark:border-gray-800 rounded-2xl p-10 shadow-sm flex flex-col">
-            <h3 className="font-semibold text-lg text-foreground mb-2">Upcoming Renewals</h3>
-            <p className="text-sm text-gray-500 mb-8">Officers due for reassessment in the near term.</p>
-            
-            <div className="space-y-4 flex-1">
-              <div className="flex items-center justify-between p-4 border border-red-100 dark:border-red-900/30 rounded-xl bg-red-50 dark:bg-red-900/10 shadow-sm">
-                <span className="font-semibold text-red-800 dark:text-red-400">Next 30 Days</span>
-                <span className="text-2xl font-bold text-red-600 dark:text-red-500">12</span>
-              </div>
-              <div className="flex items-center justify-between p-4 border border-orange-100 dark:border-orange-900/30 rounded-xl bg-orange-50 dark:bg-orange-900/10 shadow-sm">
-                <span className="font-semibold text-orange-800 dark:text-orange-400">Next 60 Days</span>
-                <span className="text-2xl font-bold text-orange-600 dark:text-orange-500">28</span>
-              </div>
-              <div className="flex items-center justify-between p-4 border border-blue-100 dark:border-blue-900/30 rounded-xl bg-blue-50 dark:bg-blue-900/10 shadow-sm">
-                <span className="font-semibold text-blue-800 dark:text-blue-400">Next 90 Days</span>
-                <span className="text-2xl font-bold text-blue-600 dark:text-blue-500">45</span>
-              </div>
-            </div>
-
-            <button className="w-full mt-8 py-3 bg-[var(--color-brand-charcoal)] text-white font-medium rounded-lg hover:bg-black transition-colors shadow-sm">
-              Bulk Invite 30-Day Cohort &rarr;
-            </button>
-          </div>
-        </div>
-      </div>
+  const handleToggleFirearm = (badge: string) => {
+    setRoster((prev) =>
+      prev.map((o) => (o.badge === badge ? { ...o, firearm: !o.firearm } : o))
     );
   };
 
-  // ----------------------------------------------------------------------
-  // VIEW: ROSTER
-  // ----------------------------------------------------------------------
-  const renderRoster = () => (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex justify-between items-end">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Officer Roster</h2>
-          <p className="text-sm text-gray-500">Search and filter active statuses. Clinical records are inaccessible.</p>
-        </div>
-        <div className="flex gap-3">
-          <button onClick={() => alert("Simulating export of roster (names, status, dates only)...")} className="text-sm font-medium border dark:border-gray-700 bg-white dark:bg-black px-4 py-2 rounded shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-            Export Roster (.csv)
-          </button>
-          <button onClick={() => alert("Bulk inviting filtered officers to begin intake...")} className="text-sm font-medium bg-[var(--color-brand-green)] text-white px-4 py-2 rounded shadow-sm hover:opacity-90 transition-opacity">
-            Bulk Invite to Intake
-          </button>
-        </div>
-      </div>
+  const handleGenerateVouchers = () => {
+    const n = Object.values(rosterChecked).filter(Boolean).length;
+    if (!n) return;
+    setToast(`${n} CBT appointment voucher(s) generated (PDF with QR + PIN).`);
+  };
 
-      <div className="bg-white dark:bg-[#111] border dark:border-gray-800 rounded-lg overflow-hidden shadow-sm">
-        <div className="p-4 border-b dark:border-gray-800 flex gap-4 bg-gray-50 dark:bg-[#1a1a1a]">
-          <input 
-            type="text" 
-            placeholder="Search name or badge number..." 
-            className="flex-1 px-3 py-2 border dark:border-gray-700 rounded bg-white dark:bg-black text-sm outline-none focus:ring-1 focus:ring-[var(--color-brand-green)]"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+  const selectedCount = Object.values(rosterChecked).filter(Boolean).length;
+
+  const filteredCerts = CERTS.filter((c) => {
+    const matchStatus = statusFilter === "ALL" || c.status.startsWith(statusFilter);
+    const q = regSearch.toLowerCase();
+    const matchSearch =
+      !q || c.name.toLowerCase().includes(q) || c.badge.toLowerCase().includes(q);
+    return matchStatus && matchSearch;
+  });
+
+  const activeCert = CERTS.find((c) => c.badge === activeCertBadge) || CERTS[0];
+
+  return (
+    <div className="min-h-screen bg-[#F8F9FA] text-[#121814] flex max-w-full overflow-x-hidden font-sans selection:bg-[#1B7339] selection:text-white">
+      {/* SIDEBAR */}
+      <aside className="w-[230px] shrink-0 bg-[#0d1210] text-[#F8F9FA] min-h-screen p-5 flex flex-col gap-1">
+        <Link href="/" className="flex items-center gap-2.5 px-2 pb-5 border-b border-[#ffffff14]">
+          <Image
+            src="/ALETHIA.png"
+            alt="Alethia Logo"
+            width={28}
+            height={28}
+            className="h-7 w-auto object-contain shrink-0 rounded-[2px]"
           />
-          <select 
-            className="w-48 px-3 py-2 border dark:border-gray-700 rounded bg-white dark:bg-black text-sm outline-none"
-            value={filterUnit}
-            onChange={(e) => setFilterUnit(e.target.value)}
-          >
-            <option value="ALL">All Units</option>
-            <option value="Rapid Response Squad (RRS)">Rapid Response Squad</option>
-            <option value="CID">CID</option>
-            <option value="Traffic Division">Traffic Division</option>
-          </select>
-        </div>
-
-        <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 dark:bg-[#1a1a1a] text-gray-500 border-b dark:border-gray-800 uppercase tracking-wider text-[10px]">
-            <tr>
-              <th className="p-4 font-bold">Officer</th>
-              <th className="p-4 font-bold">Unit / Command</th>
-              <th className="p-4 font-bold">Current Status</th>
-              <th className="p-4 font-bold">Renewal Date</th>
-              <th className="p-4 font-bold text-right">Certificate</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y dark:divide-gray-800">
-            {filteredRoster.map(o => (
-              <tr key={o.id} className="hover:bg-gray-50 dark:hover:bg-[#1a1a1a] transition-colors">
-                <td className="p-4">
-                  <div className="font-bold text-foreground">{o.fullName}</div>
-                  <div className="text-xs text-gray-500">{o.rank} • {o.badgeNumber}</div>
-                </td>
-                <td className="p-4 text-gray-600 dark:text-gray-400">{o.unitCommand}</td>
-                <td className="p-4">
-                  <span className={`px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded border ${getStatusColor(o.status)}`}>
-                    {getStatusLabel(o.status)}
-                  </span>
-                  {o.isAppealEligible && <span className="ml-2 text-xs text-purple-600">Appeal Active</span>}
-                </td>
-                <td className="p-4 text-gray-600 dark:text-gray-400 font-mono text-xs">{o.renewalDate || "—"}</td>
-                <td className="p-4 text-right">
-                  <button 
-                    disabled={!o.renewalDate}
-                    onClick={() => alert(`Viewing Official Certificate for ${o.fullName}. Note: Contains NO clinical data.`)}
-                    className="text-[var(--color-brand-green)] font-medium text-xs uppercase tracking-wide hover:underline disabled:opacity-30 disabled:hover:no-underline"
-                  >
-                    View Doc
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {filteredRoster.length === 0 && (
-              <tr><td colSpan={5} className="p-8 text-center text-gray-500">No officers found matching criteria.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-
-  // ----------------------------------------------------------------------
-  // VIEW: ANALYTICS (K-Anonymity Enforced)
-  // ----------------------------------------------------------------------
-  const renderAnalytics = () => {
-    // Simulate K-Anonymity Threshold Logic
-    // In our mock, if they select "Rapid Response Squad (RRS)", the count is 2, which is < 5.
-    const isGroupTooSmall = filterUnit !== "ALL" && filteredRoster.length < 5;
-
-    return (
-      <div className="space-y-6 animate-in fade-in duration-500">
-        <div className="flex justify-between items-end border-b dark:border-gray-800 pb-4">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">Command Analytics</h2>
-            <p className="text-sm text-gray-500">Aggregate trends across your agency.</p>
+          <div className="leading-snug">
+            <div className="font-heading font-bold text-[14px] tracking-[0.1em] text-white">
+              ALETHIA
+            </div>
+            <div className="text-[9.5px] tracking-[0.08em] text-[#8a908c]">
+              AGENCY ADMIN PORTAL
+            </div>
           </div>
-          <div className="flex gap-4">
-            <select 
-              className="px-3 py-2 border dark:border-gray-700 rounded bg-white dark:bg-black text-sm outline-none"
-              value={filterUnit}
-              onChange={(e) => setFilterUnit(e.target.value)}
+        </Link>
+
+        <div className="mt-4 space-y-1">
+          {[
+            { id: "dashboard", code: "AGY-01", label: "Compliance Dashboard" },
+            { id: "roster", code: "AGY-02", label: "Roster Management" },
+            { id: "registry", code: "AGY-03", label: "Certificate Registry" },
+            { id: "analytics", code: "AGY-04", label: "Agency Analytics" },
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id as AgencyTab)}
+              className={`w-full text-left p-3 rounded-[2px] font-heading font-semibold text-[13px] border-l-2 transition-all cursor-pointer ${
+                tab === item.id
+                  ? "bg-[#1B733922] border-[#1B7339] text-[#F8F9FA]"
+                  : "bg-transparent border-transparent text-[#a7ada9] hover:text-white hover:bg-white/5"
+              }`}
             >
-              <option value="ALL">Entire Agency</option>
-              <option value="Rapid Response Squad (RRS)">Rapid Response Squad (RRS)</option>
-              <option value="CID">CID</option>
-            </select>
-          </div>
+              <div className="text-[10.5px] tracking-[0.08em] text-[#5fd18a]">
+                {item.code}
+              </div>
+              <div className="mt-0.5">{item.label}</div>
+            </button>
+          ))}
         </div>
 
-        {isGroupTooSmall ? (
-          <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-900/50 p-8 rounded-lg text-center flex flex-col items-center justify-center py-20">
-            <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-500 rounded-full flex items-center justify-center mb-4">
-               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </div>
-            <h3 className="text-xl font-bold text-red-800 dark:text-red-400 mb-2">Insufficient Group Size</h3>
-            <p className="text-red-600 dark:text-red-500 max-w-md">
-              The selected unit ({filterUnit}) contains fewer than 5 active records. 
-              To strictly protect the privacy of individual officers, aggregate reporting is disabled for small cohorts.
-            </p>
+        <div className="mt-auto pt-4 border-t border-[#ffffff14] space-y-3">
+          <div className="text-[10px] tracking-[0.06em] text-[#5fd18a] bg-[#1B733922] border border-[#1B733955] p-2.5 rounded-[2px] leading-relaxed">
+            CLINICAL FIREWALL ACTIVE &mdash; no diagnoses, transcripts, or survey data are accessible to this role.
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white dark:bg-[#111] p-6 rounded-lg border dark:border-gray-800 shadow-sm min-h-[300px] flex items-center justify-center">
-              <span className="text-gray-400">Time-to-Certification Trends Chart (Simulated)</span>
+          <div className="text-[11px] text-[#5c635e] leading-relaxed">
+            Cmdr. B. Suleiman<br />
+            role: <span className="text-[#8a908c]">AGENCY_ADMIN</span> &middot; NPF Lagos
+          </div>
+        </div>
+      </aside>
+
+      {/* MAIN CONTENT */}
+      <main className="flex-1 min-w-0 relative">
+        {/* ============ AGY-01: COMMAND COMPLIANCE DASHBOARD ============ */}
+        {tab === "dashboard" && (
+          <div className="p-8 lg:p-10">
+            <div className="flex justify-between items-start flex-wrap gap-4">
+              <div>
+                <div className="text-[11px] tracking-[0.16em] text-[#1B7339] font-semibold font-heading uppercase">
+                  AGY-01 &middot; COMMAND COMPLIANCE DASHBOARD
+                </div>
+                <h1 className="font-heading font-bold text-3xl text-[#121814] mt-2 tracking-[-0.01em]">
+                  Force Readiness
+                </h1>
+              </div>
+              <div className="flex gap-2.5">
+                <button
+                  onClick={() => {
+                    setTab("roster");
+                    setShowImport(true);
+                  }}
+                  className="bg-transparent border border-[#c9cdca] hover:border-[#121814] text-[#121814] px-4 py-2.5 rounded-[2px] text-[13px] font-semibold transition-colors cursor-pointer"
+                >
+                  Onboard New Cohort
+                </button>
+                <button
+                  onClick={() =>
+                    setToast("Roster compliance report exported (CSV) — administrative fields only.")
+                  }
+                  className="bg-[#121814] hover:bg-black text-white px-4 py-2.5 rounded-[2px] text-[13px] font-semibold transition-colors cursor-pointer"
+                >
+                  Export Compliance CSV
+                </button>
+              </div>
             </div>
-            <div className="bg-white dark:bg-[#111] p-6 rounded-lg border dark:border-gray-800 shadow-sm min-h-[300px] flex items-center justify-center">
-              <span className="text-gray-400">Status Distribution Trends Chart (Simulated)</span>
+
+            {/* Stat Band */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-[1px] bg-[#e2e5e3] border border-[#e2e5e3] rounded-[3px] overflow-hidden mt-6">
+              <div className="bg-white p-4.5">
+                <div className="font-heading font-bold text-3xl text-[#121814]">340</div>
+                <div className="text-[12px] text-[#6a716c] mt-1">Total Roster Size</div>
+              </div>
+              <div className="bg-white p-4.5">
+                <div className="font-heading font-bold text-3xl text-[#1B7339]">290 &middot; 85%</div>
+                <div className="text-[12px] text-[#6a716c] mt-1">Active Valid Certificates</div>
+              </div>
+              <div className="bg-white p-4.5">
+                <div className="font-heading font-bold text-3xl text-[#b8791f]">32</div>
+                <div className="text-[12px] text-[#6a716c] mt-1">Pending Re-Certifications</div>
+              </div>
+              <div className="bg-white p-4.5">
+                <div className="font-heading font-bold text-3xl text-[#b83a2f]">18</div>
+                <div className="text-[12px] text-[#6a716c] mt-1">Duty Restricted / Unfit</div>
+              </div>
+            </div>
+
+            {/* Visual Charts Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+              {/* Readiness Donut Card */}
+              <div className="lg:col-span-5 bg-white border border-[#e2e5e3] rounded-[4px] p-6 shadow-sm">
+                <div className="font-heading font-semibold text-[14px] text-[#121814] mb-4">
+                  Force Readiness Distribution
+                </div>
+
+                <div className="flex items-center gap-6">
+                  <div
+                    className="w-36 h-36 rounded-full shrink-0 flex items-center justify-center shadow-inner"
+                    style={{ background: donutGradient }}
+                  >
+                    <div className="w-24 h-24 rounded-full bg-white flex flex-col items-center justify-center">
+                      <div className="font-heading font-bold text-2xl text-[#1B7339]">
+                        {fitPct}%
+                      </div>
+                      <div className="text-[10px] text-[#8a908c]">fit for duty</div>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 space-y-2.5 text-[12.5px]">
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 bg-[#1B7339] rounded-[2px]" /> Fit
+                      </span>
+                      <span className="font-semibold">{fitCount}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 bg-[#5fd18a] rounded-[2px]" /> Fit with Monitoring
+                      </span>
+                      <span className="font-semibold">{monitorCount}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 bg-[#b8791f] rounded-[2px]" /> Restricted
+                      </span>
+                      <span className="font-semibold">{restrictedCount}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 bg-[#b83a2f] rounded-[2px]" /> Expired / Pending
+                      </span>
+                      <span className="font-semibold">{pendingCount}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Renewal Forecast Card */}
+              <div className="lg:col-span-7 bg-white border border-[#e2e5e3] rounded-[4px] p-6 shadow-sm">
+                <div className="font-heading font-semibold text-[14px] text-[#121814] mb-4">
+                  30–60–90 Day Renewal Forecast
+                </div>
+
+                <div className="flex items-end gap-6 h-36 pt-4">
+                  {[
+                    { label: "≤30 days", count: 14, barH: 120, color: "#b83a2f" },
+                    { label: "≤60 days", count: 9, barH: 78, color: "#b8791f" },
+                    { label: "≤90 days", count: 6, barH: 52, color: "#1B7339" },
+                  ].map((f, idx) => (
+                    <div key={idx} className="flex-1 flex flex-col items-center justify-end h-full">
+                      <div
+                        className="font-heading font-bold text-base mb-2"
+                        style={{ color: f.color }}
+                      >
+                        {f.count}
+                      </div>
+                      <div
+                        className="w-full rounded-t-[2px]"
+                        style={{ height: `${f.barH}px`, backgroundColor: f.color }}
+                      />
+                      <div className="text-[11.5px] text-[#6a716c] mt-2">{f.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         )}
-      </div>
-    );
-  };
 
-  // ----------------------------------------------------------------------
-  // RENDER MAIN
-  // ----------------------------------------------------------------------
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0a0a0a] text-foreground font-sans">
-      
-      {/* HEADER */}
-      <header className="bg-white dark:bg-[#111] border-b dark:border-gray-800 h-16 flex items-center justify-between px-8 z-20 relative shadow-sm">
-        <Link href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-          <div className="w-8 h-8 rounded flex items-center justify-center overflow-hidden bg-white border">
-            <Image src="/logo.jpg" alt="Alethia Logo" width={32} height={32} className="object-cover mix-blend-multiply" />
+        {/* ============ AGY-02: ROSTER MANAGEMENT ============ */}
+        {tab === "roster" && (
+          <div className="p-8 lg:p-10">
+            <div className="flex justify-between items-start flex-wrap gap-4">
+              <div>
+                <div className="text-[11px] tracking-[0.16em] text-[#1B7339] font-semibold font-heading uppercase">
+                  AGY-02 &middot; ROSTER MANAGEMENT &amp; COHORT ONBOARDING
+                </div>
+                <h1 className="font-heading font-bold text-3xl text-[#121814] mt-2 tracking-[-0.01em]">
+                  Officer Roster
+                </h1>
+              </div>
+
+              <div className="flex gap-2.5">
+                <button
+                  onClick={() => setShowImport(true)}
+                  className="bg-transparent border border-[#c9cdca] hover:border-[#121814] text-[#121814] px-4 py-2.5 rounded-[2px] text-[13px] font-semibold transition-colors cursor-pointer"
+                >
+                  Import Cohort (CSV)
+                </button>
+                <button
+                  onClick={handleGenerateVouchers}
+                  disabled={!selectedCount}
+                  className={`px-4 py-2.5 rounded-[2px] text-[13px] font-semibold text-white transition-colors ${
+                    selectedCount
+                      ? "bg-[#1B7339] hover:bg-[#12562b] cursor-pointer"
+                      : "bg-[#c9cdca] cursor-not-allowed"
+                  }`}
+                >
+                  Generate Vouchers ({selectedCount})
+                </button>
+              </div>
+            </div>
+
+            {/* Roster Table */}
+            <div className="bg-white border border-[#e2e5e3] rounded-[4px] mt-6 overflow-hidden shadow-sm">
+              <div className="grid grid-cols-12 gap-2 px-5 py-3 border-b border-[#e2e5e3] text-[11px] font-semibold tracking-wider text-[#6a716c] uppercase">
+                <div className="col-span-1">SELECT</div>
+                <div className="col-span-3">OFFICER</div>
+                <div className="col-span-2">BADGE NO.</div>
+                <div className="col-span-2">RANK</div>
+                <div className="col-span-2">DEPLOYMENT UNIT</div>
+                <div className="col-span-2 text-right">FIREARM AUTH</div>
+              </div>
+
+              {roster.map((o) => (
+                <div
+                  key={o.badge}
+                  className="grid grid-cols-12 gap-2 px-5 py-3.5 border-b border-[#eef0ef] items-center text-[13px]"
+                >
+                  <div className="col-span-1">
+                    <input
+                      type="checkbox"
+                      checked={!!rosterChecked[o.badge]}
+                      onChange={() => handleToggleRoster(o.badge)}
+                      className="accent-[#1B7339] w-4 h-4 cursor-pointer"
+                    />
+                  </div>
+                  <div className="col-span-3 font-heading font-semibold text-[#121814]">
+                    {o.name}
+                  </div>
+                  <div className="col-span-2 text-[#4a514c]">{o.badge}</div>
+                  <div className="col-span-2 text-[#4a514c]">{o.rank}</div>
+                  <div className="col-span-2 text-[#4a514c]">{o.unit}</div>
+                  <div className="col-span-2 text-right">
+                    <button
+                      onClick={() => handleToggleFirearm(o.badge)}
+                      className="px-2.5 py-1 text-[11.5px] font-semibold rounded-[2px] border cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: o.firearm ? "#1B733912" : "#f8f9fa",
+                        color: o.firearm ? "#1B7339" : "#8a908c",
+                        borderColor: o.firearm ? "#1B733955" : "#c9cdca",
+                      }}
+                    >
+                      {o.firearm ? "AUTHORIZED" : "NOT AUTH"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-          <span className="font-bold tracking-tight text-[var(--color-brand-charcoal)] dark:text-white">Alethia Command Console</span>
-        </Link>
-        <div className="flex items-center gap-4 text-sm font-medium">
-          <span className="text-gray-500">Nigeria Police Force (NPF)</span>
-          <span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded">Agency Admin</span>
-        </div>
-      </header>
+        )}
 
-      {/* NAVIGATION TABS */}
-      <div className="bg-white dark:bg-[#111] border-b dark:border-gray-800 px-8">
-        <div className="max-w-6xl mx-auto flex gap-8">
-          <button 
-            className={`py-4 font-bold text-sm border-b-2 transition-colors ${activeTab === "OVERVIEW" ? "border-[var(--color-brand-green)] text-[var(--color-brand-green)]" : "border-transparent text-gray-500 hover:text-foreground"}`}
-            onClick={() => setActiveTab("OVERVIEW")}
-          >
-            Overview
-          </button>
-          <button 
-            className={`py-4 font-bold text-sm border-b-2 transition-colors ${activeTab === "ROSTER" ? "border-[var(--color-brand-green)] text-[var(--color-brand-green)]" : "border-transparent text-gray-500 hover:text-foreground"}`}
-            onClick={() => setActiveTab("ROSTER")}
-          >
-            Officer Roster
-          </button>
-          <button 
-            className={`py-4 font-bold text-sm border-b-2 transition-colors ${activeTab === "ANALYTICS" ? "border-[var(--color-brand-green)] text-[var(--color-brand-green)]" : "border-transparent text-gray-500 hover:text-foreground"}`}
-            onClick={() => setActiveTab("ANALYTICS")}
-          >
-            Analytics & Reporting
-          </button>
-        </div>
-      </div>
+        {/* ============ AGY-03: CERTIFICATE REGISTRY ============ */}
+        {tab === "registry" && (
+          <div className="p-8 lg:p-10">
+            <div className="text-[11px] tracking-[0.16em] text-[#1B7339] font-semibold font-heading uppercase">
+              AGY-03 &middot; CERTIFICATE &amp; RENEWAL REGISTRY
+            </div>
+            <h1 className="font-heading font-bold text-3xl text-[#121814] mt-2 tracking-[-0.01em]">
+              Certificate Registry
+            </h1>
 
-      {/* MAIN CONTENT */}
-      <main className="max-w-6xl mx-auto p-8 pt-10">
-        {activeTab === "OVERVIEW" && renderOverview()}
-        {activeTab === "ROSTER" && renderRoster()}
-        {activeTab === "ANALYTICS" && renderAnalytics()}
+            {/* Filters */}
+            <div className="flex gap-2.5 mt-6 flex-wrap">
+              <input
+                type="text"
+                value={regSearch}
+                onChange={(e) => setRegSearch(e.target.value)}
+                placeholder="Search by officer name or badge number…"
+                className="flex-1 min-w-[220px] bg-white border border-[#c9cdca] rounded-[2px] px-3.5 py-2.5 text-[13.5px] text-[#121814] focus:outline-none focus:border-[#1B7339]"
+              />
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="bg-white border border-[#c9cdca] rounded-[2px] px-3.5 py-2.5 text-[13.5px] text-[#121814] cursor-pointer focus:outline-none focus:border-[#1B7339]"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="FIT">Fit</option>
+                <option value="RESTRICTED">Restricted</option>
+                <option value="EXPIRED">Expired</option>
+              </select>
+            </div>
+
+            {/* Registry Table */}
+            <div className="bg-white border border-[#e2e5e3] rounded-[4px] mt-5 overflow-hidden shadow-sm">
+              <div className="grid grid-cols-12 gap-2 px-5 py-3 border-b border-[#e2e5e3] text-[11px] font-semibold tracking-wider text-[#6a716c] uppercase">
+                <div className="col-span-3">OFFICER</div>
+                <div className="col-span-3">UNIT / RANK</div>
+                <div className="col-span-2">STATUS</div>
+                <div className="col-span-2">LIMITATIONS</div>
+                <div className="col-span-2 text-right">EXPIRES / ACTION</div>
+              </div>
+
+              {filteredCerts.map((c) => {
+                const style = STATUS_STYLE[c.status];
+                return (
+                  <div
+                    key={c.badge}
+                    className="grid grid-cols-12 gap-2 px-5 py-4 border-b border-[#e2e5e3] items-center text-[13px]"
+                  >
+                    <div className="col-span-3">
+                      <div className="font-heading font-semibold text-[#121814]">{c.name}</div>
+                      <div className="text-[11.5px] text-[#8a908c]">{c.badge}</div>
+                    </div>
+                    <div className="col-span-3 text-[#4a514c]">
+                      <div>{c.unit}</div>
+                      <div className="text-[11.5px] text-[#8a908c]">{c.rank}</div>
+                    </div>
+                    <div className="col-span-2">
+                      <span
+                        className="text-[10.5px] font-bold tracking-wider px-2 py-1 rounded-[2px] uppercase font-heading"
+                        style={{ backgroundColor: style.bg, color: style.color }}
+                      >
+                        {c.status}
+                      </span>
+                    </div>
+                    <div className="col-span-2 text-[12.5px] text-[#4a514c] truncate">
+                      {c.limitations}
+                    </div>
+                    <div className="col-span-2 text-right flex items-center justify-end gap-2.5">
+                      <span
+                        className="text-[12.5px]"
+                        style={{ color: c.expSoon ? "#b83a2f" : "#4a514c" }}
+                      >
+                        {c.expires}
+                      </span>
+                      <button
+                        onClick={() => {
+                          setActiveCertBadge(c.badge);
+                          setShowCert(true);
+                        }}
+                        className="bg-transparent border border-[#c9cdca] hover:border-[#121814] text-[#121814] px-2.5 py-1 rounded-[2px] text-[11.5px] font-semibold cursor-pointer transition-colors"
+                      >
+                        View PDF
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ============ AGY-04: AGGREGATED ANALYTICS ============ */}
+        {tab === "analytics" && (
+          <div className="p-8 lg:p-10">
+            <div className="text-[11px] tracking-[0.16em] text-[#1B7339] font-semibold font-heading uppercase">
+              AGY-04 &middot; AGGREGATED AGENCY ANALYTICS
+            </div>
+            <h1 className="font-heading font-bold text-3xl text-[#121814] mt-2 tracking-[-0.01em]">
+              Command Analytics
+            </h1>
+
+            {/* Privacy Alert */}
+            <div className="mt-4 flex items-start gap-2.5 bg-[#1B733910] border border-[#1B733945] px-4 py-3 rounded-[2px]">
+              <span className="font-heading font-bold text-[#1B7339]">ⓘ</span>
+              <span className="text-[12.5px] text-[#155e2e] leading-relaxed">
+                Small-group privacy threshold enforced: breakdowns for any unit with fewer than 10 officers (N &lt; 10) are automatically suppressed to prevent re-identification.
+              </span>
+            </div>
+
+            {/* Command Readiness Matrix */}
+            <div className="bg-white border border-[#e2e5e3] rounded-[4px] p-6 mt-5 shadow-sm">
+              <div className="font-heading font-semibold text-[14px] text-[#121814] mb-4">
+                Command Readiness Matrix
+              </div>
+
+              <div className="space-y-3.5">
+                {COMMAND_MATRIX.map((cm, idx) => (
+                  <div key={idx}>
+                    <div className="flex justify-between text-[12.5px] mb-1.5">
+                      <span className="font-semibold text-[#121814]">{cm.command}</span>
+                      <span
+                        className="font-semibold"
+                        style={{ color: cm.suppressed ? "#8a908c" : "#1B7339" }}
+                      >
+                        {cm.suppressed ? "Suppressed (N<10)" : `${cm.pct}%`}
+                      </span>
+                    </div>
+
+                    {cm.suppressed ? (
+                      <div className="h-4 rounded-[2px] bg-[repeating-linear-gradient(45deg,#eef0ef,#eef0ef_6px,#f8f9fa_6px,#f8f9fa_12px)] border border-[#e2e5e3]" />
+                    ) : (
+                      <div className="h-4 rounded-[2px] bg-[#eef0ef] overflow-hidden">
+                        <div
+                          style={{ width: `${cm.pct}%` }}
+                          className="h-full bg-[#1B7339]"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Stress Trend Indicators */}
+            <div className="bg-white border border-[#e2e5e3] rounded-[4px] p-6 mt-5 shadow-sm">
+              <div className="font-heading font-semibold text-[14px] text-[#121814]">
+                Aggregated Stress Trend Indicators
+              </div>
+              <div className="text-[12px] text-[#8a908c] mt-0.5 mb-4">
+                Anonymized agency-level longitudinal signal — no individual records.
+              </div>
+
+              <div className="flex items-end gap-2.5 h-32">
+                {["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].map((monthLabel, i) => {
+                  const h = 30 + Math.round(Math.abs(Math.sin(i * 0.6)) * 55);
+                  const barColor = h > 70 ? "#b8791f" : "#1B7339";
+                  return (
+                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
+                      <div
+                        className="w-full rounded-t-[2px]"
+                        style={{ height: `${h}px`, backgroundColor: barColor }}
+                      />
+                      <span className="text-[9.5px] text-[#8a908c]">{monthLabel}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
       </main>
 
+      {/* COHORT IMPORT DRAWER */}
+      {showImport && (
+        <div className="fixed inset-0 z-40 flex justify-end">
+          <div
+            onClick={() => setShowImport(false)}
+            className="absolute inset-0 bg-[#12181466] backdrop-blur-xs"
+          />
+          <div className="relative w-full max-w-md bg-white border-l border-[#e2e5e3] p-7 overflow-y-auto z-50 text-[#121814] shadow-2xl flex flex-col justify-between animate-rise">
+            <div>
+              <div className="text-[11px] tracking-[0.16em] text-[#1B7339] font-semibold font-heading uppercase">
+                COHORT IMPORT
+              </div>
+              <h2 className="font-heading font-bold text-xl mt-2 mb-5">
+                Import Officer Roster
+              </h2>
+
+              <div className="border-2 border-dashed border-[#c9cdca] rounded-[3px] p-8 text-center bg-[#f8f9fa]">
+                <div className="font-heading font-semibold text-[14px] text-[#4a514c]">
+                  Drop CSV file here
+                </div>
+                <div className="text-[12px] text-[#8a908c] mt-1">
+                  or click to browse &bull; roster_cohort.csv
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <div className="text-[11px] tracking-[0.1em] text-[#6a716c] font-semibold uppercase mb-2">
+                  FIELD MAPPING
+                </div>
+                <div className="space-y-1.5">
+                  {FIELD_MAPPINGS.map((fm, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between py-2 border-b border-[#eef0ef] text-[13px]"
+                    >
+                      <span className="text-[#8a908c] font-mono">{fm.csvCol}</span>
+                      <span className="text-[#c9cdca]">&rarr;</span>
+                      <span className="font-semibold text-right flex-1">{fm.field}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <div className="text-[11px] tracking-[0.1em] text-[#6a716c] font-semibold uppercase mb-2">
+                  VALIDATION LOG
+                </div>
+                <div className="bg-[#b8791f10] border border-[#b8791f45] rounded-[2px] p-3 space-y-1">
+                  {VALIDATION_ERRORS.map((ve, idx) => (
+                    <div key={idx} className="text-[12px] text-[#7a5416]">
+                      Row {ve.row}: {ve.msg}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="sticky bottom-0 pt-4 bg-white border-t border-[#e2e5e3] flex justify-end gap-2.5 mt-6">
+              <button
+                onClick={() => setShowImport(false)}
+                className="bg-transparent border border-[#c9cdca] text-[#121814] px-4 py-2.5 rounded-[2px] text-[13px] font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setShowImport(false);
+                  setToast("61 officers imported to roster.");
+                }}
+                className="bg-[#1B7339] hover:bg-[#12562b] text-white px-5 py-2.5 rounded-[2px] text-[13px] font-semibold cursor-pointer transition-colors"
+              >
+                Import 61 Valid Rows
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* OFFICIAL CERTIFICATE MODAL */}
+      {showCert && activeCert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#12181480] backdrop-blur-xs">
+          <div className="bg-white rounded-[4px] border border-[#e2e5e3] max-w-lg w-full p-6 text-[#121814] shadow-2xl animate-rise max-h-[88vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-4 border-b border-[#e2e5e3]">
+              <h2 className="font-heading font-bold text-base">
+                Official Fitness Certificate
+              </h2>
+              <button
+                onClick={() => setShowCert(false)}
+                className="text-[#6a716c] hover:text-[#121814] text-xl cursor-pointer bg-transparent border-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="p-6">
+              <div className="border border-[#e2e5e3] rounded-[3px] p-6 text-center">
+                <Image
+                  src="/ALETHIA.png"
+                  alt="Alethia Logo"
+                  width={42}
+                  height={42}
+                  className="mx-auto mb-3 block h-10 w-auto object-contain rounded-[2px]"
+                />
+                <div className="font-heading font-bold tracking-[0.14em] text-[14px]">
+                  ALETHIA
+                </div>
+                <div className="text-[10px] text-[#8a908c] tracking-[0.08em] mt-0.5">
+                  PSYCHIATRIC FITNESS-FOR-DUTY CERTIFICATE
+                </div>
+                <div className="h-px bg-[#e2e5e3] my-4" />
+                <div className="font-heading font-bold text-xl">{activeCert.name}</div>
+                <div className="text-[13px] text-[#6a716c] mt-1">
+                  {activeCert.rank} &bull; {activeCert.unit} &bull; {activeCert.badge}
+                </div>
+                <div className="mt-4 inline-block">
+                  <span
+                    className="text-[12px] font-bold px-4 py-2 rounded-[2px] uppercase font-heading"
+                    style={{
+                      backgroundColor: STATUS_STYLE[activeCert.status].bg,
+                      color: STATUS_STYLE[activeCert.status].color,
+                    }}
+                  >
+                    {activeCert.status}
+                  </span>
+                </div>
+                <div className="text-[12.5px] text-[#4a514c] mt-4">
+                  Limitations: {activeCert.limitations}
+                </div>
+                <div className="text-[12px] text-[#8a908c] mt-2">
+                  Issued {activeCert.issued} &bull; Expires {activeCert.expires}
+                </div>
+                <div className="text-[11px] text-[#8a908c] mt-4 font-mono tracking-wider">
+                  VERIFY: alethia.ng/verify/{activeCert.badge}
+                </div>
+              </div>
+
+              {(activeCert.status === "EXPIRED" || activeCert.status === "RESTRICTED") && (
+                <button
+                  onClick={() => {
+                    setShowCert(false);
+                    setToast("Re-assessment scheduling request sent to CBT center.");
+                  }}
+                  className="w-full mt-4 bg-[#1B7339] hover:bg-[#12562b] text-white p-3 rounded-[2px] font-semibold text-[13.5px] cursor-pointer transition-colors"
+                >
+                  Schedule Re-Assessment at CBT Center
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* FLOATING TOAST */}
+      {toast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#121814] text-white px-6 py-3.5 rounded-[2px] text-[13px] font-medium shadow-2xl z-50 animate-rise">
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
