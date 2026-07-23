@@ -81,6 +81,7 @@ const INITIAL_STATIONS: StationItem[] = [
 export default function ProctorPortalPage() {
   const router = useRouter();
   const [tab, setTab] = useState<NavTab>("checkin");
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Check-In State
   const [search, setSearch] = useState("");
@@ -277,30 +278,79 @@ export default function ProctorPortalPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#121814] flex font-sans selection:bg-[#1B7339] selection:text-white">
-      {/* SIDEBAR */}
-      <aside className="w-[230px] shrink-0 bg-[#0d1210] text-[#F8F9FA] min-h-screen p-5 flex flex-col gap-1">
-        <Link href="/" className="flex items-center gap-2.5 px-2 pb-5 border-b border-[#ffffff14]">
+    <div className="min-h-screen bg-[#F8F9FA] text-[#121814] flex flex-col lg:flex-row font-sans selection:bg-[#1B7339] selection:text-white">
+      {/* MOBILE TOP BAR */}
+      <div className="lg:hidden bg-[#0d1210] text-[#F8F9FA] px-6 py-4 flex items-center justify-between border-b border-[#ffffff14] sticky top-0 z-40">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsSidebarOpen(true)}
+            className="text-white hover:text-[#5fd18a] focus:outline-none p-1 cursor-pointer"
+            aria-label="Open Sidebar"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
           <Image
             src="/ALETHIA.png"
             alt="Alethia Logo"
-            width={28}
-            height={28}
-            className="h-7 w-auto object-contain shrink-0 rounded-[2px]"
+            width={24}
+            height={24}
+            className="h-6 w-auto object-contain rounded-[2px]"
           />
-          <div className="leading-snug">
-            <div className="font-heading font-bold text-[14px] tracking-[0.1em] text-white">
-              ALETHIA
-            </div>
-            <div className="text-[9.5px] tracking-[0.08em] text-[#8a908c]">
-              PROCTOR PORTAL
-            </div>
-          </div>
-        </Link>
+          <span className="font-heading font-bold text-[14px] tracking-[0.1em] text-white">ALETHIA</span>
+        </div>
+        <div className="text-[10px] tracking-[0.06em] text-[#8a908c] font-semibold font-heading">
+          PROCTOR PORTAL
+        </div>
+      </div>
 
-        <div className="mt-4 space-y-1">
+      {/* SIDEBAR BACKDROP */}
+      {isSidebarOpen && (
+        <div
+          onClick={() => setIsSidebarOpen(false)}
+          className="lg:hidden fixed inset-0 z-45 bg-black/60 backdrop-blur-xs"
+        />
+      )}
+
+      {/* SIDEBAR */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-[230px] bg-[#0d1210] text-[#F8F9FA] p-5 flex flex-col gap-1 transition-transform duration-250 ease-in-out lg:static lg:translate-x-0 ${
+          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between pb-5 border-b border-[#ffffff14]">
+          <Link href="/" className="flex items-center gap-2.5">
+            <Image
+              src="/ALETHIA.png"
+              alt="Alethia Logo"
+              width={28}
+              height={28}
+              className="h-7 w-auto object-contain shrink-0 rounded-[2px]"
+            />
+            <div className="leading-snug">
+              <div className="font-heading font-bold text-[14px] tracking-[0.1em] text-white">
+                ALETHIA
+              </div>
+              <div className="text-[9.5px] tracking-[0.08em] text-[#8a908c]">
+                PROCTOR PORTAL
+              </div>
+            </div>
+          </Link>
           <button
-            onClick={() => setTab("checkin")}
+            onClick={() => setIsSidebarOpen(false)}
+            className="lg:hidden text-[#8a908c] hover:text-white focus:outline-none text-xl p-1 cursor-pointer"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div className="mt-6 space-y-1">
+          <button
+            onClick={() => {
+              setTab("checkin");
+              setIsSidebarOpen(false);
+            }}
             className={`w-full text-left p-3 rounded-[2px] font-heading font-semibold text-[13px] border-l-2 transition-all cursor-pointer ${
               tab === "checkin"
                 ? "bg-[#1B733918] border-[#1B7339] text-[#F8F9FA]"
@@ -314,7 +364,10 @@ export default function ProctorPortalPage() {
           </button>
 
           <button
-            onClick={() => setTab("hall")}
+            onClick={() => {
+              setTab("hall");
+              setIsSidebarOpen(false);
+            }}
             className={`w-full text-left p-3 rounded-[2px] font-heading font-semibold text-[13px] border-l-2 transition-all cursor-pointer ${
               tab === "hall"
                 ? "bg-[#1B733918] border-[#1B7339] text-[#F8F9FA]"
@@ -330,7 +383,8 @@ export default function ProctorPortalPage() {
 
         <div className="mt-auto pt-4 border-t border-[#ffffff14] text-[11px] text-[#5c635e] leading-relaxed">
           Ikeja Verified Center<br />
-          center_id: <span className="text-[#8a908c] font-mono">LAG-04</span> &middot; role: <span className="text-[#8a908c]">CENTER_PROCTOR</span>
+          center_id: <span className="text-[#8a908c] font-mono">LAG-04</span><br />
+          role: <span className="text-[#8a908c]">CENTER_PROCTOR</span>
         </div>
       </aside>
 
