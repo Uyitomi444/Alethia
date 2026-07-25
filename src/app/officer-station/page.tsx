@@ -240,6 +240,12 @@ function StationContent() {
               Local Edge Cache Active
             </span>
             <span className="font-heading font-semibold text-white">TLS 1.3</span>
+            <Link
+              href="/"
+              className="px-2.5 py-1 bg-transparent hover:bg-white/5 border border-[#ffffff26] text-[#F8F9FA] hover:text-white rounded-[2px] text-[11px] font-heading font-semibold transition-colors cursor-pointer"
+            >
+              Exit to Home
+            </Link>
           </div>
         </div>
       )}
@@ -781,8 +787,13 @@ function StationContent() {
         {screen === "STATUS" && (
           <div className="bg-[#F8F9FA] text-[#121814] min-h-screen p-6 sm:p-10">
             <div className="max-w-md mx-auto">
-              <div className="text-[11px] font-semibold tracking-[0.14em] text-[#1B7339] font-heading uppercase">
-                PERSONAL PORTAL &middot; MOBILE / WEB
+              <div className="flex items-center justify-between">
+                <div className="text-[11px] font-semibold tracking-[0.14em] text-[#1B7339] font-heading uppercase">
+                  PERSONAL PORTAL &middot; MOBILE / WEB
+                </div>
+                <Link href="/" className="text-[12px] font-semibold text-[#121814] hover:text-[#1B7339] transition-colors">
+                  Return Home &rarr;
+                </Link>
               </div>
 
               {/* Profile Card */}
