@@ -55,7 +55,26 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
             </span>
           </Link>
 
-          {/* Button 2: View Certification */}
+          {/* Button 2: Officer Workstation (Take Assessment) */}
+          <Link
+            href="/officer-station"
+            onClick={onClose}
+            className="group w-full flex items-center justify-between p-5 bg-[#ffffff05] hover:bg-[#ffffff0e] text-white border border-[#ffffff1a] rounded-[2px] transition-all cursor-pointer"
+          >
+            <div>
+              <div className="font-heading font-bold text-[17px] text-[#e5a93b]">
+                Officer Workstation
+              </div>
+              <div className="text-[12.5px] text-[#8a908c] mt-0.5">
+                Enter your 6-digit access PIN to take your proctored assessment
+              </div>
+            </div>
+            <span className="font-heading font-bold text-xl text-[#e5a93b] group-hover:translate-x-1 transition-transform">
+              &rarr;
+            </span>
+          </Link>
+
+          {/* Button 3: View Certification */}
           <Link
             href="/verify"
             onClick={onClose}
