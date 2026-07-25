@@ -28,7 +28,7 @@ export function Navbar({ onOpenLoginModal, onOpenPilotModal }: NavbarProps) {
             <div className="font-heading font-bold text-[19px] tracking-[0.14em] text-[#121814]">
               ALETHIA
             </div>
-            <div className="text-[10px] tracking-[0.06em] text-[#5c635e] mt-0.5">
+            <div className="hidden sm:block text-[10px] tracking-[0.06em] text-[#5c635e] mt-0.5">
               by Chorus Technology Limited
             </div>
           </div>
@@ -63,7 +63,7 @@ export function Navbar({ onOpenLoginModal, onOpenPilotModal }: NavbarProps) {
           </button>
           <button
             onClick={onOpenPilotModal}
-            className="text-[12.5px] sm:text-[13px] font-semibold text-white bg-[#1B7339] px-4 py-2.5 rounded-[2px] hover:bg-[#12562b] transition-colors cursor-pointer shadow-none"
+            className="hidden sm:block text-[12.5px] sm:text-[13px] font-semibold text-white bg-[#1B7339] px-4 py-2.5 rounded-[2px] hover:bg-[#12562b] transition-colors cursor-pointer shadow-none"
           >
             Schedule Agency Pilot
           </button>

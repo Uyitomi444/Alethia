@@ -34,9 +34,11 @@ export function HeroSection({ onOpenPilotModal }: HeroSectionProps) {
       {/* Hero Content Container */}
       <div className="relative max-w-[1240px] mx-auto px-6 sm:px-8 pt-20 pb-24 lg:pt-24 lg:pb-28">
         {/* Status Pill */}
-        <div className="inline-flex items-center gap-2.5 border border-[#1B733966] bg-[#1B73391a] px-3.5 py-1.5 rounded-[2px] text-[11.5px] font-semibold tracking-[0.14em] text-[#5fd18a] uppercase">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#5fd18a] shadow-[0_0_0_3px_#5fd18a33]" />
-          NIGERIA'S FIRST RECURRING PSYCHIATRIC FITNESS-FOR-DUTY PLATFORM
+        <div className="inline-flex items-center gap-2.5 border border-[#1B733966] bg-[#1B73391a] px-3.5 py-1.5 rounded-[2px] text-[10px] sm:text-[11.5px] font-semibold tracking-[0.12em] sm:tracking-[0.14em] text-[#5fd18a] uppercase max-w-full">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#5fd18a] shadow-[0_0_0_3px_#5fd18a33] shrink-0" />
+          <span className="leading-snug break-words">
+            NIGERIA'S FIRST RECURRING PSYCHIATRIC FITNESS-FOR-DUTY PLATFORM
+          </span>
         </div>
 
         {/* Hero Title */}
@@ -54,16 +56,16 @@ export function HeroSection({ onOpenPilotModal }: HeroSectionProps) {
         </p>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap gap-3.5 mt-9">
+        <div className="flex flex-col sm:flex-row gap-3.5 mt-9">
           <button
             onClick={onOpenPilotModal}
-            className="inline-flex items-center gap-2.5 text-[15px] font-semibold text-white bg-[#1B7339] px-7 py-3.5 rounded-[2px] hover:bg-[#12562b] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2.5 text-[15px] font-semibold text-white bg-[#1B7339] px-7 py-3.5 rounded-[2px] hover:bg-[#12562b] transition-colors cursor-pointer w-full sm:w-auto"
           >
             Schedule an Agency Pilot &rarr;
           </button>
           <a
             href="#how"
-            className="inline-flex items-center text-[15px] font-semibold text-[#F8F9FA] px-7 py-3.5 border border-[#ffffff33] rounded-[2px] hover:bg-white/5 transition-colors"
+            className="inline-flex items-center justify-center text-[15px] font-semibold text-[#F8F9FA] px-7 py-3.5 border border-[#ffffff33] rounded-[2px] hover:bg-white/5 transition-colors w-full sm:w-auto"
           >
             See the CBT Center Model
           </a>
