@@ -152,6 +152,13 @@ model IntakeSession {
   baselineResponses             Json?        @map("baseline_responses")
   validityFlags                 Json?        @map("validity_flags")
 
+  // Multilingual & Interview Language Compliance Extensions
+  questionnaireLanguage        String    @default("en") @map("questionnaire_language")
+  interviewLanguage            String    @default("en") @map("interview_language")
+  languageHandlerName          String?   @map("language_handler_name")
+  languageHandlerRole          String?   @map("language_handler_role")
+  languageHandlerQualification String?   @map("language_handler_qualification")
+
   createdAt                     DateTime  @default(now()) @map("created_at")
   completedAt                   DateTime? @map("completed_at")
   updatedAt                     DateTime  @updatedAt @map("updated_at")

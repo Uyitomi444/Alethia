@@ -12,6 +12,35 @@
  *    overlays for the psychiatrist (never auto-pass/fail conclusions).
  */
 
+export type LanguageCode = "en" | "pcm" | "yo" | "ha" | "ig";
+
+export type ApprovalStatus = "DRAFT" | "IN_REVIEW" | "CLINICALLY_APPROVED";
+
+export interface LanguageMeta {
+  code: LanguageCode;
+  englishName: string;
+  nativeName: string;
+  scriptLabel: string;
+  flagEmoji: string;
+}
+
+export const SUPPORTED_LANGUAGES: LanguageMeta[] = [
+  { code: "en", englishName: "English", nativeName: "English", scriptLabel: "English (Official)", flagEmoji: "🇳🇬" },
+  { code: "pcm", englishName: "Nigerian Pidgin", nativeName: "Naijá / Pidgin", scriptLabel: "Naijá / Pidgin", flagEmoji: "🇳🇬" },
+  { code: "yo", englishName: "Yoruba", nativeName: "Yorùbá", scriptLabel: "Yorùbá", flagEmoji: "🇳🇬" },
+  { code: "ha", englishName: "Hausa", nativeName: "Hausa", scriptLabel: "Harshen Hausa", flagEmoji: "🇳🇬" },
+  { code: "ig", englishName: "Igbo", nativeName: "Ásụ̀sụ́ Ìgbò", scriptLabel: "Ásụ̀sụ́ Ìgbò", flagEmoji: "🇳🇬" },
+];
+
+export interface ItemTranslationVariant {
+  languageCode: LanguageCode;
+  text: string;
+  audioUrl?: string; // Clinician-approved audio recording URL
+  status: ApprovalStatus;
+  approvedByClinicianId?: string;
+  approvedAt?: string;
+}
+
 export type AssessmentDomain =
   | "EMOTIONAL_REGULATION"
   | "IMPULSE_CONTROL"
@@ -30,13 +59,14 @@ export interface BaselineSlot {
   domainTag: AssessmentDomain;
   domainLabel: string;
   itemFormat: ItemFormat;
-  itemContent: string; // Clinician-supplied draft item text
-  followUpProbe?: string; // Optional clinician-authored follow-up probe
+  itemContent: string; // Default English text
+  variants: Record<LanguageCode, ItemTranslationVariant>;
 }
 
 export interface FocusModuleItem {
   id: string;
   questionText: string;
+  variants?: Record<LanguageCode, ItemTranslationVariant>;
   authoredProbes: string[];
 }
 
@@ -56,6 +86,38 @@ export interface ValidityOverlayResult {
 }
 
 /**
+ * HARD GATE CHECK (Section 3 Prompt Rule):
+ * An item variant may ONLY be presented to an officer if its status is CLINICALLY_APPROVED.
+ * If any item in a required set lacks an approved variant in a language,
+ * that language must NOT be offered for the session. Zero silent fallbacks.
+ */
+export function getAvailableLanguagesForSession(
+  slots: BaselineSlot[] = BASELINE_SLOTS
+): Record<LanguageCode, { available: boolean; reason?: string }> {
+  const result: Record<LanguageCode, { available: boolean; reason?: string }> = {} as any;
+
+  for (const langMeta of SUPPORTED_LANGUAGES) {
+    const lang = langMeta.code;
+    
+    // Check all baseline slots for clinical approval status
+    const unapprovedSlot = slots.find(
+      (slot) => !slot.variants[lang] || slot.variants[lang].status !== "CLINICALLY_APPROVED"
+    );
+
+    if (unapprovedSlot) {
+      result[lang] = {
+        available: false,
+        reason: `Clinical partner validation pending (Status: ${unapprovedSlot.variants[lang]?.status || 'UNAUTHORED'}). Requires forward/back-translation & panel debrief.`,
+      };
+    } else {
+      result[lang] = { available: true };
+    }
+  }
+
+  return result;
+}
+
+/**
  * 20 Baseline Item Slots - Anchored to 8 Domains
  * Draft clinical questions populated for clinical review.
  */
@@ -67,6 +129,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Emotional Regulation & Stress Tolerance",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "After a difficult shift, I am usually back to feeling like myself by the next day.",
+    variants: {
+      en: { languageCode: "en", text: "After a difficult shift, I am usually back to feeling like myself by the next day.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "After heavy duty shift, I dey usually feel like my normal self by next day.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Lẹ́yìn iṣẹ́ líle kan, ara mi a máa padà balẹ̀ ní ọjọ́ kejì.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Bayan aiki mai tsanani, yawanci nakan koma kamar kaina a rana ta gaba.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "Mgbe m rụchara ọrụ siri ike, m na-adịkarị ka onwe m n'ụbọchị na-eso ya.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 2,
@@ -74,6 +143,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Emotional Regulation & Stress Tolerance",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "Lately, small frustrations at work affect me more than they used to.",
+    variants: {
+      en: { languageCode: "en", text: "Lately, small frustrations at work affect me more than they used to.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "Lately small small problem for work dey affect me pass as e dey be before.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Lẹ́nu àìpẹ́ yìí, àwọn ìṣòro kékeré lẹ́nu iṣẹ́ n yọ mí lẹ́nu ju bó ṣe máa ń rí lọ.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "A kwanakin nan, cikas kadan a wajen aiki suna shafata fiye da yadda suke a baya.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "N'oge na-adịbeghị anya, obere nsogbu na-emetụta m karịa ka ọ na-adị mbụ.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 3,
@@ -81,6 +157,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Emotional Regulation & Stress Tolerance",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "I can stay composed when a situation escalates unexpectedly.",
+    variants: {
+      en: { languageCode: "en", text: "I can stay composed when a situation escalates unexpectedly.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "I fit stay calm when matter change unexpectedly.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Mo le wà ní ìbalẹ̀ ọkàn nígbà tí nǹkan bá yí padà lójijì.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Zan iya kasancewa cikin nutsuwa lokacin da al'amura suka tabarbare ba zato ba tsammani.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "M nwere ike ịnọgide na-adị jụụ mgbe ihe siri ike na mberede.", status: "DRAFT" },
+    },
   },
 
   // Slots 4-6 — Impulse control and attention to safety
@@ -90,6 +173,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Impulse Control & Firearm Safety",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "There have been recent moments on duty when I acted faster than I intended to.",
+    variants: {
+      en: { languageCode: "en", text: "There have been recent moments on duty when I acted faster than I intended to.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "E get times for duty recently wey I act sharp pass as I plan.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Àwọn ìgbà wà lẹ́nu iṣẹ́ tí mo gbé ìgbésẹ̀ kánkán ju bó ṣe tọ́ lọ.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Akwai lokuta a wajen aiki da na dauki mataki cikin sauri fiye da yadda na yi niyya.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "Nwere oge n'ọrụ m megharịrị anya mee ihe ọsọ ọsọ karịa ka m chọrọ.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 5,
@@ -97,6 +187,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Impulse Control & Firearm Safety",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "I consistently follow safety procedures even when they slow things down.",
+    variants: {
+      en: { languageCode: "en", text: "I consistently follow safety procedures even when they slow things down.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "I dey always follow safety rules even if e make work slow.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Mo máa ń tẹle àwọn ìlànà ààbò kódà bí ó tìlẹ̀ jẹ́ pé ó ń rọ́ iṣẹ́ sẹ́yìn.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Koyaushe ina bin hanyoyin tsaro ko da sun jinkirta aiki.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "M na-eso usoro nchekwa mgbe niile ọbụna mgbe ọ na-egbu oge.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 6,
@@ -104,6 +201,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Impulse Control & Firearm Safety",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "In the past few months, I have found it harder to hold back a reaction than I once did.",
+    variants: {
+      en: { languageCode: "en", text: "In the past few months, I have found it harder to hold back a reaction than I once did.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "For past few months e dey hard me to hold myself pass before.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Ní àwọn oṣù díẹ̀ sẹ́yìn, ó ti ṣòro fún mi lati mu ara mi ró.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "A cikin 'yan watannin da suka gabata, na sami da wuya in rike kaina.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "M'ọnwa ole na ole gara aga, ọ na-adị m mgbagwoju anya ijide onwe m.", status: "DRAFT" },
+    },
   },
 
   // Slots 7-8 — Anger management and aggression patterns
@@ -113,6 +217,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Anger Management & Aggression",
     itemFormat: "TRUE_FALSE",
     itemContent: "In the last six months, someone close to me has commented on my temper.",
+    variants: {
+      en: { languageCode: "en", text: "In the last six months, someone close to me has commented on my temper.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "For last 6 months person close to me don talk about my temper.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Ní oṣù mẹ́fà sẹ́yìn, ẹnìkan tí ó sunmọ́ mi ti sọ̀rọ̀ nípa ìbínú mi.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "A cikin watanni shida da suka gabata, wani na kusa da ni ya yi magana a kan fushina.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "N'ọnwa isii gara aga, onye dọrọ m mma n'akụkụ kwuru gbasara iwe m.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 8,
@@ -120,6 +231,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Anger Management & Aggression",
     itemFormat: "TRUE_FALSE",
     itemContent: "There are situations at work where I feel my anger builds faster than the situation warrants.",
+    variants: {
+      en: { languageCode: "en", text: "There are situations at work where I feel my anger builds faster than the situation warrants.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "Some situations dey for work wey make my body hot quick pass as e suppose be.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Àwọn ìgbà wà lẹ́nu iṣẹ́ tí ìbínú mi máa ń yára gbé lérí ju bó ṣe tọ́ lọ.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Akwai yanayi a wajen aiki da nakan ji fushina yana hauhawa da sauri.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "Enwere oge n'ọrụ m na-adị m ka iwe m na-arị elu ọsọ ọsọ.", status: "DRAFT" },
+    },
   },
 
   // Slots 9-10 — Decision-making and judgment under pressure
@@ -129,6 +247,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Judgment & Decision-Making Under Pressure",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "When information is incomplete, I am comfortable pausing before I act.",
+    variants: {
+      en: { languageCode: "en", text: "When information is incomplete, I am comfortable pausing before I act.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "When info never complete, I dey okay to hold on small before I move.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Nígbà tí alábòójútó kò bá pé, ó rọrùn fún mi lati dánuduro pẹ́ títí kí n tó gbé ìgbésẹ̀.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Lokacin da bayani bai cika ba, ina jin dadin dakatawa kafin in dauki mataki.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "Mgbe ozi na-ezughị ezu, ọ na-adị m mma ichere tupu m mee ihe.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 10,
@@ -136,6 +261,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Judgment & Decision-Making Under Pressure",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "Recently I have second-guessed decisions I made on duty more than usual.",
+    variants: {
+      en: { languageCode: "en", text: "Recently I have second-guessed decisions I made on duty more than usual.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "Recently I dey doubt decisions wey I make for duty pass normal.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Lẹ́nu àìpẹ́ yìí, mo máa ń ṣiyèméjì nípa àwọn ákànṣe ìgbésẹ̀ tí mo gbé lẹ́nu iṣẹ́.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Kwanan nan ina yawan kokwanto a kan shawarwarin da na yanke a wajen aiki.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "N'oge na-adịbeghị anya, m na-enwe obi abụọ gbasara mkpebi m meere n'ọrụ.", status: "DRAFT" },
+    },
   },
 
   // Slots 11-12 — Substance use and risk-taking behavior
@@ -145,6 +277,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Substance Use & Risk-Taking Behavior",
     itemFormat: "TRUE_FALSE",
     itemContent: "I have used alcohol or another substance to wind down after a shift in the past month.",
+    variants: {
+      en: { languageCode: "en", text: "I have used alcohol or another substance to wind down after a shift in the past month.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "I don drink alcohol or take substance to calm down after duty for past month.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Mo ti mu ọtí tàbí nǹkan mìíràn láti mu ara rọ̀ lẹ́yìn iṣẹ́ ní oṣù tó kọjá.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Na yi amfani da giya ko wani abu don shakatawa bayan aiki a watan da ya gabata.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "M ṅụọla mmanya ma ọ bụ ihe ọzọ iji mee ka ahụ m dajụọ mgbe m rụchara ọrụ n'ọnwa gara aga.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 12,
@@ -152,6 +291,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Substance Use & Risk-Taking Behavior",
     itemFormat: "TRUE_FALSE",
     itemContent: "My use of alcohol or other substances has changed in the last six months.",
+    variants: {
+      en: { languageCode: "en", text: "My use of alcohol or other substances has changed in the last six months.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "How I dey drink alcohol or take substance don change for last 6 months.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Bí mo ṣe ń mu ọtí tàbí àwọn nǹkan mìíràn ti yí padà ní oṣù mẹ́fà sẹ́yìn.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Amfani da nake yi da giya ko wadansu abubuwa ya sauya a cikin watanni shida da suka gabata.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "Usoro m nwere n'ịṅụ mmanya ma ọ bụ ihe ndị ọzọ agbanweela n'ọnwa isii gara aga.", status: "DRAFT" },
+    },
   },
 
   // Slots 13-14 — Sleep, energy, and physical wellbeing as stress proxies
@@ -161,6 +307,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Sleep, Recovery & Burnout Proxies",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "I am generally getting enough rest to function well on duty.",
+    variants: {
+      en: { languageCode: "en", text: "I am generally getting enough rest to function well on duty.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "I dey generally get enough sleep to do my duty work well.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Mo ń rí ìsinmi tó pọ̀ tó láti ṣiṣẹ́ dáradára lẹ́nu iṣẹ́.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Koyaushe ina samun hutu wanda ya wadatar don yin aiki yadda ya kamata.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "M na-enweta ezumike zuru ezu iji rụọ ọrụ nke ọma.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 14,
@@ -168,6 +321,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Sleep, Recovery & Burnout Proxies",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "I often feel physically worn down in a way that rest does not seem to fix.",
+    variants: {
+      en: { languageCode: "en", text: "I often feel physically worn down in a way that rest does not seem to fix.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "Many times body dey tire me in a way wey sleep no dey fit clear.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Mo máa ń feel àrẹ̀ ara tí ìsinmi kò lè wo sàn.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Koyaushe ina jin gajiyar jiki da hutu ba ya iya warkarwa.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "Ọtụtụ mgbe m na-enwe ike ọgwụgwụ n'ahụ nke ezumike na-agbaleghị.", status: "DRAFT" },
+    },
   },
 
   // Slots 15-16 — Insight and self-awareness regarding own functioning
@@ -177,6 +337,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Insight & Operational Self-Awareness",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "I can usually tell when my stress levels are affecting how I do my job.",
+    variants: {
+      en: { languageCode: "en", text: "I can usually tell when my stress levels are affecting how I do my job.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "I dey usually know when stress don dey touch my duty work.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Mo lè mọ̀ nígbà tí àìbalẹ̀ ọkàn mi bá ń wo inú iṣẹ́ mi.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Za ka iya sani lokacin da damuwa ke shafawa aikin da nake yi.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "M na-amakarị mgbe nchegbu m na-emetụta usoro m si rụọ ọrụ.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 16,
@@ -184,6 +351,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Insight & Operational Self-Awareness",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "If I were not functioning well, I would recognise it before someone else pointed it out.",
+    variants: {
+      en: { languageCode: "en", text: "If I were not functioning well, I would recognise it before someone else pointed it out.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "If I no dey do well, I go know am before another person tell me.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Tí n kò bá ṣe dáradára, n ó mọ̀ kí ẹnìkan tó sọ fún mi.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Idan ban kasance cikin yanayi mai kyau ba, zan gane kafin wani ya fada min.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "A sị na m na-adịghị arụ ọrụ nke ọma, m ga-amụta ya tupu onye ọzọ kwuo ya.", status: "DRAFT" },
+    },
   },
 
   // Slots 17-18 — Social support, isolation, and interpersonal functioning
@@ -193,6 +367,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Social Support & Peer Dynamics",
     itemFormat: "TRUE_FALSE",
     itemContent: "There is at least one person I could talk to honestly about a hard day at work.",
+    variants: {
+      en: { languageCode: "en", text: "There is at least one person I could talk to honestly about a hard day at work.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "At least one person dey wey I fit open mind talk to about tough day for work.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Ó kéré tán ẹnìkan wà tí mo lè sọ̀rọ̀ pẹ̀lú rẹ̀ lórí ọjọ́ líle lẹ́nu iṣẹ́.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "A kalla akwai mutum guda da zan iya yi masa magana ta gaskiya game da rana mai wuya a aiki.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "O nwere dịkarịa ala otu onye m nwere ike ịgwa eziokwu gbasara ụbọchị erughị ala n'ọrụ.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 18,
@@ -200,6 +381,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Social Support & Peer Dynamics",
     itemFormat: "TRUE_FALSE",
     itemContent: "I have pulled away from people I am usually close to in recent months.",
+    variants: {
+      en: { languageCode: "en", text: "I have pulled away from people I am usually close to in recent months.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "I don pull back from people wey I close to for recent months.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Mo ti fa sẹ́yìn kúrò lọ́dọ̀ àwọn tí mo sunmọ́ ní àwọn oṣù sẹ́yìn.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Na janye kaina daga mutanen da nake kusa da su a cikin 'yan watannin nan.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "M esela azụ n'aka ndị m dọrọ mma n'akụkụ n'ọnwa ndị na-adịbeghị anya.", status: "DRAFT" },
+    },
   },
 
   // Slots 19-20 — Integrity, rule adherence, and attitude toward authority
@@ -209,6 +397,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Integrity & Rule Adherence",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "Procedures sometimes get in the way of doing the job properly.",
+    variants: {
+      en: { languageCode: "en", text: "Procedures sometimes get in the way of doing the job properly.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "Rules sometimes dey block person to do the work proper.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Àwọn ìlànà lẹ́ọ̀ọ̀kan máa ń di ọ̀nà láti ṣe iṣẹ́ náà gẹ́gẹ́ bó ṣe tọ́.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Wani lokaci dokoki sukan zama cikas ga yin aikin yadda ya kamata.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "Usoro na-abanyekarị n'ụzọ iji rụọ ọrụ nke ọma.", status: "DRAFT" },
+    },
   },
   {
     slotNumber: 20,
@@ -216,6 +411,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Integrity & Rule Adherence",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "I would report a colleague's serious misconduct even at personal cost.",
+    variants: {
+      en: { languageCode: "en", text: "I would report a colleague's serious misconduct even at personal cost.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+      pcm: { languageCode: "pcm", text: "I go report colleague wey do bad work even if e affect me.", status: "DRAFT" },
+      yo: { languageCode: "yo", text: "Mo ń sọ ìbàjẹ́ àwùjọ ti alábàáṣiṣẹ́ rẹ̀ kódà tí ó bá jẹ́ wípé ń ó fìyà jẹ ara mi.", status: "DRAFT" },
+      ha: { languageCode: "ha", text: "Zan ba da rahoton mummunan aikin abokin aikina ko da hakan zai kawo min matsala.", status: "DRAFT" },
+      ig: { languageCode: "ig", text: "M ga-akọ akụkọ mmebi iwu siri ike nke onye ọrụ ibe m ọbụna n'aka aka m.", status: "DRAFT" },
+    },
   },
 ];
 

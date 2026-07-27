@@ -34,6 +34,11 @@ interface CaseItem {
   moduleApproved: boolean;
   moduleApprovedBy?: string;
   moduleApprovedAt?: string;
+  questionnaireLanguage: string;
+  interviewLanguage: string;
+  languageHandlerName?: string;
+  languageHandlerRole?: string;
+  languageHandlerQualification?: string;
 }
 
 const CASES: CaseItem[] = [
@@ -56,6 +61,8 @@ const CASES: CaseItem[] = [
     moduleApproved: true,
     moduleApprovedBy: "Dr. O. Adeleke (MDCN #48291)",
     moduleApprovedAt: "22 Jul, 08:00",
+    questionnaireLanguage: "en",
+    interviewLanguage: "en",
   },
   {
     id: "c2",
@@ -74,6 +81,11 @@ const CASES: CaseItem[] = [
     suggestedFocusModules: ["MOD_ANGER", "MOD_EMOTIONAL"],
     focusModules: ["MOD_ANGER", "MOD_EMOTIONAL"],
     moduleApproved: false,
+    questionnaireLanguage: "en",
+    interviewLanguage: "ha",
+    languageHandlerName: "Dr. O. Adeleke",
+    languageHandlerRole: "BILINGUAL_STAFF_PSYCHIATRIST",
+    languageHandlerQualification: "MDCN #48291 · Native Hausa Assessor",
   },
   {
     id: "c3",
@@ -93,6 +105,8 @@ const CASES: CaseItem[] = [
     moduleApproved: true,
     moduleApprovedBy: "Dr. A. Bello (MDCN #39182)",
     moduleApprovedAt: "21 Jul, 15:30",
+    questionnaireLanguage: "en",
+    interviewLanguage: "en",
   },
   {
     id: "c4",
@@ -113,6 +127,8 @@ const CASES: CaseItem[] = [
     moduleApproved: true,
     moduleApprovedBy: "Dr. O. Adeleke (MDCN #48291)",
     moduleApprovedAt: "21 Jul, 13:00",
+    questionnaireLanguage: "en",
+    interviewLanguage: "en",
   },
   {
     id: "c5",
@@ -132,6 +148,8 @@ const CASES: CaseItem[] = [
     moduleApproved: true,
     moduleApprovedBy: "Dr. A. Bello (MDCN #39182)",
     moduleApprovedAt: "21 Jul, 09:00",
+    questionnaireLanguage: "en",
+    interviewLanguage: "yo", // Unverified non-English interview to trigger ERR_UNVERIFIED_INTERVIEW_LANGUAGE gate!
   },
 ];
 
@@ -347,6 +365,23 @@ export default function PsychiatristPortalPage() {
 
   const handleFinalizeDetermination = () => {
     if (!determination) return;
+
+    // SECTION 5 HARD GATE: Interview Language Compliance Validation
+    const isNonEnglish = activeCase.interviewLanguage && activeCase.interviewLanguage !== "en";
+    const hasLanguageHandler =
+      activeCase.languageHandlerName &&
+      activeCase.languageHandlerName.trim().length > 0 &&
+      activeCase.languageHandlerQualification &&
+      activeCase.languageHandlerQualification.trim().length > 0;
+
+    if (isNonEnglish && !hasLanguageHandler) {
+      alert(
+        `[ERR_UNVERIFIED_INTERVIEW_LANGUAGE] BLOCKING CLINICAL ERROR:\n\nThis interview was conducted in non-English ('${activeCase.interviewLanguage}') but lacks a recorded qualified clinical interpreter or bilingual staff psychiatrist.\n\nFinal determination submission is BLOCKED.`
+      );
+      setToast(`ERR_UNVERIFIED_INTERVIEW_LANGUAGE: Non-English interview ('${activeCase.interviewLanguage}') requires a recorded qualified interpreter.`);
+      return;
+    }
+
     const hasHardFlag = RUBRIC_DOMAINS.some((d) => d.severity === "HIGH");
     const isLessRestrictive = hasHardFlag && (determination === "FIT" || determination === "MONITOR");
 
@@ -670,6 +705,42 @@ export default function PsychiatristPortalPage() {
                 <span className="font-heading font-bold text-[#b8791f]">[!]</span>
                 <span className="text-[12.5px] text-[#7a5416] font-semibold">
                   AI DECISION SUPPORT &mdash; CLINICAL JUDGMENT REQUIRED. THIS SUMMARY DOES NOT CONSTITUTE A DETERMINATION.
+                </span>
+              </div>
+
+              {/* Section 7: Linguistic Context & Interview Language Compliance Card */}
+              <div className="mt-3 bg-[#f8f9fa] border border-[#e2e5e3] rounded-[3px] p-3.5 flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-4 text-[12.5px]">
+                  <div>
+                    <span className="text-[#8a908c] font-heading font-semibold text-[11px] uppercase block">Questionnaire Language:</span>
+                    <strong className="text-[#121814]">{activeCase.questionnaireLanguage === "en" ? "English (Official)" : activeCase.questionnaireLanguage}</strong>
+                  </div>
+                  <div className="h-6 w-px bg-[#e2e5e3]" />
+                  <div>
+                    <span className="text-[#8a908c] font-heading font-semibold text-[11px] uppercase block">Interview Language:</span>
+                    <strong className="text-[#121814]">{activeCase.interviewLanguage === "en" ? "English" : activeCase.interviewLanguage.toUpperCase()}</strong>
+                  </div>
+                  <div className="h-6 w-px bg-[#e2e5e3]" />
+                  <div>
+                    <span className="text-[#8a908c] font-heading font-semibold text-[11px] uppercase block">Clinical Interpreter / Handler:</span>
+                    {activeCase.languageHandlerName ? (
+                      <span className="text-[#1B7339] font-medium">
+                        {activeCase.languageHandlerName} ({activeCase.languageHandlerQualification})
+                      </span>
+                    ) : (
+                      <span className={activeCase.interviewLanguage !== "en" ? "text-[#b83a2f] font-bold" : "text-[#6a716c]"}>
+                        {activeCase.interviewLanguage !== "en" ? "⚠️ UNRECORDED (SUBMISSION BLOCKED)" : "N/A (English Interview)"}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-[2px] uppercase font-heading ${
+                  activeCase.interviewLanguage === "en" || activeCase.languageHandlerName
+                    ? "bg-[#1B733919] text-[#1B7339] border border-[#1B733944]"
+                    : "bg-[#b83a2f19] text-[#b83a2f] border border-[#b83a2f44]"
+                }`}>
+                  {activeCase.interviewLanguage === "en" || activeCase.languageHandlerName ? "Language Verified" : "Language Unverified"}
                 </span>
               </div>
             </div>

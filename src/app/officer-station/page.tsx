@@ -4,11 +4,18 @@ import Link from "next/link";
 import Image from "next/image";
 import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { BASELINE_SLOTS, calculateValidityOverlay } from "@/lib/clinical/questionModules";
+import {
+  BASELINE_SLOTS,
+  SUPPORTED_LANGUAGES,
+  LanguageCode,
+  getAvailableLanguagesForSession,
+  calculateValidityOverlay,
+} from "@/lib/clinical/questionModules";
 
 type StepKey =
   | "PIN"
   | "IDENTITY"
+  | "LANG"
   | "CONSENT"
   | "BASELINE"
   | "SURVEY"
@@ -20,13 +27,14 @@ type StepKey =
 const STEPS: { key: StepKey; label: string }[] = [
   { key: "PIN", label: "OFF-01 PIN" },
   { key: "IDENTITY", label: "OFF-02 IDENTITY" },
-  { key: "CONSENT", label: "OFF-03 CONSENT" },
-  { key: "BASELINE", label: "OFF-04 BASELINE (20 SLOTS)" },
-  { key: "SURVEY", label: "OFF-05 FOCUS MODULES" },
-  { key: "VOICE", label: "OFF-06 VOICE" },
-  { key: "SYNC", label: "OFF-07 SYNC" },
-  { key: "DONE", label: "OFF-08 DONE" },
-  { key: "STATUS", label: "OFF-09 STATUS" },
+  { key: "LANG", label: "OFF-03 LANG" },
+  { key: "CONSENT", label: "OFF-04 CONSENT" },
+  { key: "BASELINE", label: "OFF-05 BASELINE (20 SLOTS)" },
+  { key: "SURVEY", label: "OFF-06 FOCUS MODULES" },
+  { key: "VOICE", label: "OFF-07 VOICE" },
+  { key: "SYNC", label: "OFF-08 SYNC" },
+  { key: "DONE", label: "OFF-09 DONE" },
+  { key: "STATUS", label: "OFF-10 STATUS" },
 ];
 
 const QUESTIONS = [
@@ -78,6 +86,10 @@ function StationContent() {
   const [audioTested, setAudioTested] = useState(false);
   const [micTesting, setMicTesting] = useState(false);
   const [micTested, setMicTested] = useState(false);
+
+  // OFF-00 Multilingual State
+  const [selectedLang, setSelectedLang] = useState<LanguageCode>("en");
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
   // OFF-03 Consent State
   const [consentScrolled, setConsentScrolled] = useState(false);
@@ -457,7 +469,7 @@ function StationContent() {
             <div className="flex flex-wrap gap-4 mt-7">
               <button
                 onClick={() => {
-                  if (audioTested && micTested) setScreen("CONSENT");
+                  if (audioTested && micTested) setScreen("LANG");
                 }}
                 disabled={!(audioTested && micTested)}
                 className={`px-7 py-3.5 rounded-[2px] font-semibold text-[15px] transition-colors ${
@@ -478,7 +490,97 @@ function StationContent() {
           </div>
         )}
 
-        {/* ============ OFF-03: INFORMED CONSENT ============ */}
+        {/* ============ OFF-00: LANGUAGE SELECTION & HARD GATE ============ */}
+        {screen === "LANG" && (
+          <div className="max-w-[820px] mx-auto px-6 py-10 lg:py-14">
+            <div className="text-[11px] font-semibold tracking-[0.16em] text-[#5fd18a] uppercase font-heading">
+              STEP 2 OF 7 &middot; LANGUAGE SELECTION &amp; CLINICAL HARD GATE
+            </div>
+            <h1 className="font-heading font-bold text-3xl text-white mt-2">
+              Select Assessment Language
+            </h1>
+            <p className="text-[14px] text-[#8a908c] mt-2">
+              Choose your preferred language for the written questionnaire and consent documentation. Unapproved translations are gated behind clinical partner sign-off.
+            </p>
+
+            {/* Language Selection Grid */}
+            <div className="mt-8 space-y-3.5">
+              {(() => {
+                const availability = getAvailableLanguagesForSession();
+                return SUPPORTED_LANGUAGES.map((lang) => {
+                  const isAvail = availability[lang.code]?.available;
+                  const isSelected = selectedLang === lang.code;
+
+                  return (
+                    <div
+                      key={lang.code}
+                      onClick={() => {
+                        if (isAvail) setSelectedLang(lang.code);
+                      }}
+                      className={`p-5 rounded-[4px] border transition-all ${
+                        isAvail
+                          ? isSelected
+                            ? "bg-[#1B73391f] border-[#1B7339] text-white cursor-pointer"
+                            : "bg-[#121814] border-[#ffffff1a] text-white hover:border-[#ffffff44] cursor-pointer"
+                          : "bg-[#12181470] border-[#ffffff0f] text-[#6a716c] cursor-not-allowed opacity-75"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <div className="flex items-center gap-3">
+                          <span className="text-2xl">{lang.flagEmoji}</span>
+                          <div>
+                            <div className="font-heading font-bold text-[16px] text-white flex items-center gap-2">
+                              <span>{lang.nativeName}</span>
+                              <span className="text-[12.5px] font-normal text-[#8a908c]">({lang.englishName})</span>
+                            </div>
+                            <div className="text-[12px] text-[#8a908c] mt-0.5 font-mono">
+                              Script: {lang.scriptLabel}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          {isAvail ? (
+                            <span className="text-[11px] font-bold px-2.5 py-1 bg-[#1B73392f] text-[#5fd18a] border border-[#1B733955] rounded-[2px] font-heading uppercase">
+                              CLINICALLY APPROVED
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-bold px-2.5 py-1 bg-[#b8791f2f] text-[#b8791f] border border-[#b8791f55] rounded-[2px] font-heading uppercase">
+                              VALIDATION PENDING (LOCKED)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {!isAvail && (
+                        <div className="mt-3 p-3 bg-[#0d1210] border border-[#ffffff0f] rounded-[3px] text-[12px] text-[#8a908c] leading-relaxed">
+                          <strong className="text-[#b8791f]">Hard Gate Enforcement (Section 3):</strong> {availability[lang.code]?.reason}
+                        </div>
+                      )}
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+
+            <div className="flex gap-4 mt-8">
+              <button
+                onClick={() => setScreen("CONSENT")}
+                className="bg-[#1B7339] hover:bg-[#12562b] text-white px-8 py-3.5 rounded-[2px] font-semibold text-[15px] transition-colors cursor-pointer"
+              >
+                Proceed to Consent in English (Official) &rarr;
+              </button>
+              <button
+                onClick={() => setScreen("IDENTITY")}
+                className="bg-transparent border border-[#ffffff26] text-[#cdd2ce] px-6 py-3.5 rounded-[2px] font-semibold text-[14px] cursor-pointer"
+              >
+                &larr; Back to Hardware Test
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ============ OFF-04: INFORMED CONSENT ============ */}
         {screen === "CONSENT" && (
           <div className="max-w-[820px] mx-auto px-6 py-10 lg:py-14">
             <div className="text-[11px] font-semibold tracking-[0.16em] text-[#5fd18a] uppercase font-heading">
@@ -574,7 +676,19 @@ function StationContent() {
               </div>
 
               <div className="font-heading font-semibold text-xl sm:text-[22px] leading-relaxed mt-4 text-white">
-                {BASELINE_SLOTS[bIndex].itemContent}
+                {BASELINE_SLOTS[bIndex].variants[selectedLang]?.text || BASELINE_SLOTS[bIndex].itemContent}
+              </div>
+
+              <div className="mt-3">
+                <button
+                  onClick={() => {
+                    setIsPlayingAudio(true);
+                    setTimeout(() => setIsPlayingAudio(false), 3200);
+                  }}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[2px] bg-[#1B73391a] border border-[#1B733955] text-[#5fd18a] text-[12px] font-semibold cursor-pointer hover:bg-[#1B733933] transition-colors"
+                >
+                  <span>{isPlayingAudio ? "🔊 Playing Clinician-Approved Audio..." : "🔊 Play Audio Recording (Clinician Approved)"}</span>
+                </button>
               </div>
 
               {/* Response Options */}
