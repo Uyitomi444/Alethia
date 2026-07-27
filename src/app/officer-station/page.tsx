@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
 import React, { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { BASELINE_SLOTS, calculateValidityOverlay } from "@/lib/clinical/questionModules";
 
 type StepKey =
   | "PIN"
   | "IDENTITY"
   | "CONSENT"
+  | "BASELINE"
   | "SURVEY"
   | "VOICE"
   | "SYNC"
@@ -19,11 +21,12 @@ const STEPS: { key: StepKey; label: string }[] = [
   { key: "PIN", label: "OFF-01 PIN" },
   { key: "IDENTITY", label: "OFF-02 IDENTITY" },
   { key: "CONSENT", label: "OFF-03 CONSENT" },
-  { key: "SURVEY", label: "OFF-04 SURVEY" },
-  { key: "VOICE", label: "OFF-05 VOICE" },
-  { key: "SYNC", label: "OFF-06 SYNC" },
-  { key: "DONE", label: "OFF-07 DONE" },
-  { key: "STATUS", label: "OFF-08 STATUS" },
+  { key: "BASELINE", label: "OFF-04 BASELINE (20 SLOTS)" },
+  { key: "SURVEY", label: "OFF-05 FOCUS MODULES" },
+  { key: "VOICE", label: "OFF-06 VOICE" },
+  { key: "SYNC", label: "OFF-07 SYNC" },
+  { key: "DONE", label: "OFF-08 DONE" },
+  { key: "STATUS", label: "OFF-09 STATUS" },
 ];
 
 const QUESTIONS = [
@@ -80,7 +83,13 @@ function StationContent() {
   const [consentScrolled, setConsentScrolled] = useState(false);
   const [ack, setAck] = useState(false);
 
-  // OFF-04 Survey State
+  // OFF-04 Baseline 20-Slot State
+  const [bIndex, setBIndex] = useState(0);
+  const [baselineAnswers, setBaselineAnswers] = useState<Record<number, number>>({});
+  const [baselineCompleted, setBaselineCompleted] = useState(false);
+  const [scopeNarrowingError, setScopeNarrowingError] = useState(false);
+
+  // OFF-05 Focus Module Survey State
   const [qIndex, setQIndex] = useState(0);
   const [surveyAnswers, setSurveyAnswers] = useState<Record<number, number>>({});
 
@@ -511,7 +520,7 @@ function StationContent() {
             <div className="flex gap-4 mt-7">
               <button
                 onClick={() => {
-                  if (consentScrolled && ack) setScreen("SURVEY");
+                  if (consentScrolled && ack) setScreen("BASELINE");
                 }}
                 disabled={!(consentScrolled && ack)}
                 className={`px-7 py-3.5 rounded-[2px] font-semibold text-[15px] transition-colors ${
@@ -532,9 +541,176 @@ function StationContent() {
           </div>
         )}
 
-        {/* ============ OFF-04: QUESTIONNAIRE ============ */}
+        {/* ============ OFF-04: BASELINE FITNESS SCREENING (20 SLOTS) ============ */}
+        {screen === "BASELINE" && (
+          <div className="max-w-[780px] mx-auto px-6 py-10 lg:py-14">
+            <div className="flex justify-between items-center text-[12px] text-[#8a908c]">
+              <span className="font-heading font-semibold tracking-[0.06em] text-[#5fd18a] uppercase">
+                {BASELINE_SLOTS[bIndex].domainLabel}
+              </span>
+              <span>Baseline Slot {bIndex + 1} of 20</span>
+            </div>
+
+            <div className="flex items-center gap-3 mt-3">
+              <div className="flex-1 h-1.5 bg-[#ffffff14] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#5fd18a] transition-all duration-300"
+                  style={{ width: `${((bIndex + 1) / 20) * 100}%` }}
+                />
+              </div>
+              <span className="font-heading font-semibold text-[13px] text-[#cdd2ce]">
+                SLOT {bIndex + 1} / 20
+              </span>
+            </div>
+
+            <div className="bg-[#121814] border border-[#ffffff1a] rounded-[4px] p-8 sm:p-10 mt-7">
+              <div className="flex items-center justify-between">
+                <div className="text-[11px] tracking-[0.14em] text-[#8a908c] font-heading uppercase">
+                  FIXED BASELINE SLOT #{BASELINE_SLOTS[bIndex].slotNumber} &middot; {BASELINE_SLOTS[bIndex].domainTag}
+                </div>
+                <span className="text-[10.5px] px-2.5 py-1 bg-[#1B73391f] border border-[#1B733955] text-[#5fd18a] rounded-[2px] font-semibold font-heading uppercase">
+                  Format: {BASELINE_SLOTS[bIndex].itemFormat}
+                </span>
+              </div>
+
+              <div className="font-heading font-semibold text-xl sm:text-[22px] leading-relaxed mt-4 text-white">
+                {BASELINE_SLOTS[bIndex].itemContent}
+              </div>
+
+              {BASELINE_SLOTS[bIndex].followUpProbe && (
+                <div className="mt-4 p-3.5 bg-[#0d1210] border border-[#ffffff14] rounded-[3px] text-[12.5px] text-[#5fd18a] leading-relaxed">
+                  <span className="font-semibold text-white">Clinician Probe Preview:</span>{" "}
+                  {BASELINE_SLOTS[bIndex].followUpProbe}
+                </div>
+              )}
+
+              {/* Response Options */}
+              <div className="flex flex-col gap-2.5 mt-8">
+                {BASELINE_SLOTS[bIndex].itemFormat === "TRUE_FALSE" ? (
+                  ["True", "False"].map((opt, idx) => {
+                    const selected = baselineAnswers[bIndex] === idx;
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => setBaselineAnswers({ ...baselineAnswers, [bIndex]: idx })}
+                        className={`flex items-center gap-4 text-left p-4 rounded-[3px] cursor-pointer border transition-colors ${
+                          selected
+                            ? "bg-[#1B73391f] border-[#1B7339] text-white"
+                            : "bg-transparent border-[#ffffff1a] text-[#cdd2ce] hover:border-white"
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-[3px] flex items-center justify-center font-heading font-bold text-[13px] border ${
+                            selected
+                              ? "bg-[#1B7339] border-[#1B7339] text-white"
+                              : "bg-[#0d1210] border-[#ffffff26] text-[#8a908c]"
+                          }`}
+                        >
+                          {idx === 0 ? "T" : "F"}
+                        </span>
+                        <span className="text-[15px] font-medium">{opt}</span>
+                      </button>
+                    );
+                  })
+                ) : (
+                  ["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"].map((opt, idx) => {
+                    const selected = baselineAnswers[bIndex] === idx;
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => setBaselineAnswers({ ...baselineAnswers, [bIndex]: idx })}
+                        className={`flex items-center gap-4 text-left p-4 rounded-[3px] cursor-pointer border transition-colors ${
+                          selected
+                            ? "bg-[#1B73391f] border-[#1B7339] text-white"
+                            : "bg-transparent border-[#ffffff1a] text-[#cdd2ce] hover:border-white"
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-[3px] flex items-center justify-center font-heading font-bold text-[13px] border ${
+                            selected
+                              ? "bg-[#1B7339] border-[#1B7339] text-white"
+                              : "bg-[#0d1210] border-[#ffffff26] text-[#8a908c]"
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <span className="text-[15px] font-medium">{opt}</span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center mt-6">
+              <button
+                onClick={() => setBIndex(Math.max(0, bIndex - 1))}
+                disabled={bIndex === 0}
+                className={`px-5 py-3 border border-[#ffffff26] rounded-[2px] text-[14px] font-semibold ${
+                  bIndex === 0 ? "opacity-30 cursor-not-allowed text-[#8a908c]" : "text-white cursor-pointer hover:bg-white/5"
+                }`}
+              >
+                &larr; Previous Slot
+              </button>
+
+              {bIndex < 19 ? (
+                <button
+                  onClick={() => {
+                    if (baselineAnswers[bIndex] !== undefined) setBIndex(bIndex + 1);
+                  }}
+                  disabled={baselineAnswers[bIndex] === undefined}
+                  className={`px-7 py-3 rounded-[2px] font-semibold text-[14px] transition-colors ${
+                    baselineAnswers[bIndex] !== undefined
+                      ? "bg-[#1B7339] text-white cursor-pointer hover:bg-[#12562b]"
+                      : "bg-[#ffffff1a] text-[#8a908c] cursor-not-allowed"
+                  }`}
+                >
+                  Next Baseline Slot &rarr;
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    if (Object.keys(baselineAnswers).length >= 20) {
+                      setBaselineCompleted(true);
+                      setScreen("SURVEY");
+                    }
+                  }}
+                  disabled={Object.keys(baselineAnswers).length < 20}
+                  className={`px-7 py-3 rounded-[2px] font-semibold text-[14px] transition-colors ${
+                    Object.keys(baselineAnswers).length >= 20
+                      ? "bg-[#1B7339] text-white cursor-pointer hover:bg-[#12562b]"
+                      : "bg-[#ffffff1a] text-[#8a908c] cursor-not-allowed"
+                  }`}
+                >
+                  Complete Baseline &amp; Proceed to Focus Modules &rarr;
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ============ OFF-05: QUESTIONNAIRE / CLINICIAN-APPROVED FOCUS MODULES ============ */}
         {screen === "SURVEY" && (
           <div className="max-w-[760px] mx-auto px-6 py-10 lg:py-14">
+            {/* Anti-Scope Narrowing Guardrail Enforcement */}
+            {!baselineCompleted ? (
+              <div className="bg-[#b83a2f18] border border-[#b83a2f55] rounded-[4px] p-8 text-center text-white">
+                <div className="font-heading font-bold text-xl text-[#b83a2f]">
+                  ERR_SCOPE_NARROWING_GUARDRAIL
+                </div>
+                <p className="text-[14px] text-[#cdd2ce] mt-2 leading-relaxed">
+                  Session cannot proceed to adaptive focus modules without baseline screening completion.
+                  A focused evaluation must layer on top of a general fitness floor, never substitute it.
+                </p>
+                <button
+                  onClick={() => setScreen("BASELINE")}
+                  className="mt-5 bg-[#b83a2f] text-white px-6 py-2.5 rounded-[2px] font-semibold text-[13px] cursor-pointer"
+                >
+                  Return to Mandatory Baseline Screening
+                </button>
+              </div>
+            ) : (
+              <>
             <div className="flex justify-between items-center text-[12px] text-[#8a908c]">
               <span className="font-heading font-semibold tracking-[0.06em] text-[#5fd18a]">
                 {QUESTIONS[qIndex].cat}
@@ -616,6 +792,8 @@ function StationContent() {
                 Save &amp; Continue &rarr;
               </button>
             </div>
+            </>
+            )}
           </div>
         )}
 

@@ -33,6 +33,13 @@ enum ReviewStatus {
   APPEALED
 }
 
+enum ReferralType {
+  ROUTINE_RENEWAL
+  FOR_CAUSE
+  POST_INCIDENT
+  RETURN_TO_DUTY
+}
+
 model User {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email        String   @unique
@@ -131,6 +138,20 @@ model IntakeSession {
   officerPreInterviewNotes      Json?     @map("officer_pre_interview_notes") // Encrypted at rest
   offlineSyncStatus             String?   @map("offline_sync_status")
   consentAcknowledgedAt         DateTime? @map("consent_acknowledged_at")
+  
+  // Adaptive Interview & Referral Extensions
+  referralType                  ReferralType @default(ROUTINE_RENEWAL) @map("referral_type")
+  documentedConcern             String?      @map("documented_concern")
+  suggestedFocusModules         Json?        @map("suggested_focus_modules")
+  focusModules                  Json?        @map("focus_modules")
+  moduleApprovedBy              String?      @map("module_approved_by") @db.Uuid
+  moduleApprovedAt              DateTime?    @map("module_approved_at")
+
+  // Baseline 20-Slot Screening Floor Extensions
+  baselineCompletedAt           DateTime?    @map("baseline_completed_at")
+  baselineResponses             Json?        @map("baseline_responses")
+  validityFlags                 Json?        @map("validity_flags")
+
   createdAt                     DateTime  @default(now()) @map("created_at")
   completedAt                   DateTime? @map("completed_at")
   updatedAt                     DateTime  @updatedAt @map("updated_at")
@@ -138,8 +159,22 @@ model IntakeSession {
   aiScoringOutputs    AiScoringOutput[]
   psychiatristReviews PsychiatristReview[]
   collateralRecord    CollateralRecord?
+  moduleApprovalLogs  ModuleApprovalLog[]
 
   @@map("intake_sessions")
+}
+
+model ModuleApprovalLog {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  intakeSessionId String        @map("intake_session_id") @db.Uuid
+  intakeSession   IntakeSession @relation(fields: [intakeSessionId], references: [id], onDelete: Cascade)
+  action          String        // 'SUGGESTED', 'APPROVED', 'MODULE_ADDED', 'MODULE_REMOVED'
+  clinicianId     String        @map("clinician_id") @db.Uuid
+  moduleCode      String        @map("module_code")
+  reason          String?
+  timestamp       DateTime      @default(now())
+
+  @@map("module_approval_logs")
 }
 
 model AiScoringOutput {

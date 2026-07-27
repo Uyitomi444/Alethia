@@ -85,6 +85,12 @@ export default function AgencyPortalPage() {
   const [showCert, setShowCert] = useState(false);
   const [activeCertBadge, setActiveCertBadge] = useState<string | null>(null);
 
+  // For-Cause / Post-Incident Referral Modal State
+  const [showReferralModal, setShowReferralModal] = useState(false);
+  const [refType, setRefType] = useState<"FOR_CAUSE" | "POST_INCIDENT">("FOR_CAUSE");
+  const [refConcern, setRefConcern] = useState("");
+  const [refOfficerBadge, setRefOfficerBadge] = useState("");
+
   // Toast State
   const [toast, setToast] = useState<string | null>(null);
 
@@ -393,7 +399,13 @@ export default function AgencyPortalPage() {
                 </h1>
               </div>
 
-              <div className="flex gap-2.5">
+              <div className="flex gap-2.5 flex-wrap">
+                <button
+                  onClick={() => setShowReferralModal(true)}
+                  className="bg-[#b8791f15] border border-[#b8791f66] text-[#8a5712] hover:bg-[#b8791f25] px-4 py-2.5 rounded-[2px] text-[13px] font-semibold transition-colors cursor-pointer"
+                >
+                  + Submit For-Cause / Incident Referral
+                </button>
                 <button
                   onClick={() => setShowImport(true)}
                   className="bg-transparent border border-[#c9cdca] hover:border-[#121814] text-[#121814] px-4 py-2.5 rounded-[2px] text-[13px] font-semibold transition-colors cursor-pointer"
@@ -782,6 +794,99 @@ export default function AgencyPortalPage() {
                   Schedule Re-Assessment at CBT Center
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* FOR-CAUSE / POST-INCIDENT REFERRAL MODAL */}
+      {showReferralModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#12181480] backdrop-blur-xs">
+          <div className="bg-white rounded-[4px] border border-[#e2e5e3] max-w-lg w-full p-7 text-[#121814] shadow-2xl animate-rise">
+            <div className="flex justify-between items-center pb-3 border-b border-[#e2e5e3]">
+              <div className="font-heading font-bold text-lg text-[#121814]">
+                Submit For-Cause / Incident Referral
+              </div>
+              <button
+                onClick={() => setShowReferralModal(false)}
+                className="text-[#6a716c] hover:text-[#121814] text-xl cursor-pointer bg-transparent border-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4 text-[13.5px]">
+              <div>
+                <label className="block text-[11.5px] font-semibold text-[#6a716c] uppercase mb-1">
+                  Referral Type
+                </label>
+                <select
+                  value={refType}
+                  onChange={(e) => setRefType(e.target.value as "FOR_CAUSE" | "POST_INCIDENT")}
+                  className="w-full bg-[#f8f9fa] border border-[#c9cdca] rounded-[2px] p-2.5 font-medium"
+                >
+                  <option value="FOR_CAUSE">For-Cause Referral (Supervisor Report)</option>
+                  <option value="POST_INCIDENT">Post-Incident Mandatory Assessment (Use-of-Force)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11.5px] font-semibold text-[#6a716c] uppercase mb-1">
+                  Select Officer
+                </label>
+                <select
+                  value={refOfficerBadge}
+                  onChange={(e) => setRefOfficerBadge(e.target.value)}
+                  className="w-full bg-[#f8f9fa] border border-[#c9cdca] rounded-[2px] p-2.5 font-medium"
+                >
+                  <option value="">-- Choose Officer from Roster --</option>
+                  {roster.map((o) => (
+                    <option key={o.badge} value={o.badge}>
+                      {o.name} ({o.badge} &middot; {o.rank})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11.5px] font-semibold text-[#6a716c] uppercase mb-1">
+                  Documented Objective Concern (Agency Context)
+                </label>
+                <textarea
+                  value={refConcern}
+                  onChange={(e) => setRefConcern(e.target.value)}
+                  placeholder="Provide documented objective evidence prompting referral (e.g. documented firearm discharge, supervisor incident report)..."
+                  className="w-full bg-[#f8f9fa] border border-[#c9cdca] rounded-[2px] p-3 min-h-[90px] text-[13px] focus:outline-none focus:border-[#1B7339]"
+                />
+                <span className="text-[11px] text-[#8a908c] mt-1 block">
+                  Notice: Text is entered by agency only. System never infers clinical diagnosis or generates item text.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-[#e2e5e3]">
+              <button
+                onClick={() => setShowReferralModal(false)}
+                className="bg-transparent border border-[#c9cdca] text-[#121814] px-4 py-2 rounded-[2px] font-semibold text-[13px] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (!refOfficerBadge || refConcern.length < 10) return;
+                  setShowReferralModal(false);
+                  setRefConcern("");
+                  setToast("Referral submitted. Routed to Psychiatrist for Module Approval.");
+                }}
+                disabled={!refOfficerBadge || refConcern.length < 10}
+                className={`px-5 py-2 rounded-[2px] font-semibold text-[13px] text-white transition-colors ${
+                  refOfficerBadge && refConcern.length >= 10
+                    ? "bg-[#1B7339] hover:bg-[#12562b] cursor-pointer"
+                    : "bg-[#c9cdca] cursor-not-allowed"
+                }`}
+              >
+                Submit Referral to Clinical Panel
+              </button>
             </div>
           </div>
         </div>

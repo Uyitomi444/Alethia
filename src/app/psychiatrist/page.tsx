@@ -3,10 +3,17 @@
 import Link from "next/link";
 import Image from "next/image";
 import React, { useState, useEffect } from "react";
+import {
+  BASELINE_SLOTS,
+  FOCUS_MODULE_DEFINITIONS,
+  calculateValidityOverlay,
+  suggestModulesForReferral,
+} from "@/lib/clinical/questionModules";
 
 type PriorityTier = "URGENT" | "ELEVATED" | "ROUTINE";
 type AssessmentType = "INITIAL" | "RENEWAL" | "APPEAL";
 type DeterminationType = "FIT" | "MONITOR" | "RESTRICTED" | "UNFIT";
+type ReferralType = "ROUTINE_RENEWAL" | "FOR_CAUSE" | "POST_INCIDENT" | "RETURN_TO_DUTY";
 
 interface CaseItem {
   id: string;
@@ -20,6 +27,13 @@ interface CaseItem {
   tier: PriorityTier;
   completedAt: string;
   slaMins: number;
+  referralType: ReferralType;
+  documentedConcern?: string;
+  suggestedFocusModules: string[];
+  focusModules: string[];
+  moduleApproved: boolean;
+  moduleApprovedBy?: string;
+  moduleApprovedAt?: string;
 }
 
 const CASES: CaseItem[] = [
@@ -35,6 +49,13 @@ const CASES: CaseItem[] = [
     tier: "URGENT",
     completedAt: "22 Jul, 08:14",
     slaMins: 38,
+    referralType: "POST_INCIDENT",
+    documentedConcern: "Officer discharged sidearm during argument at checkpoint after 14-hour shift deployment.",
+    suggestedFocusModules: ["MOD_IMPULSE", "MOD_ANGER"],
+    focusModules: ["MOD_IMPULSE", "MOD_ANGER", "MOD_SLEEP"],
+    moduleApproved: true,
+    moduleApprovedBy: "Dr. O. Adeleke (MDCN #48291)",
+    moduleApprovedAt: "22 Jul, 08:00",
   },
   {
     id: "c2",
@@ -48,6 +69,11 @@ const CASES: CaseItem[] = [
     tier: "ELEVATED",
     completedAt: "22 Jul, 07:02",
     slaMins: 210,
+    referralType: "FOR_CAUSE",
+    documentedConcern: "Supervisor report of increased irritability, unexcused tardiness, and verbal altercation with junior officer.",
+    suggestedFocusModules: ["MOD_ANGER", "MOD_EMOTIONAL"],
+    focusModules: ["MOD_ANGER", "MOD_EMOTIONAL"],
+    moduleApproved: false,
   },
   {
     id: "c3",
@@ -61,6 +87,12 @@ const CASES: CaseItem[] = [
     tier: "ROUTINE",
     completedAt: "21 Jul, 16:40",
     slaMins: 1380,
+    referralType: "ROUTINE_RENEWAL",
+    suggestedFocusModules: [],
+    focusModules: [],
+    moduleApproved: true,
+    moduleApprovedBy: "Dr. A. Bello (MDCN #39182)",
+    moduleApprovedAt: "21 Jul, 15:30",
   },
   {
     id: "c4",
@@ -72,8 +104,15 @@ const CASES: CaseItem[] = [
     firearmHistory: "Active — 1yr",
     type: "RENEWAL",
     tier: "ROUTINE",
-    completedAt: "21 Jul, 14:12",
-    slaMins: 1620,
+    completedAt: "21 Jul, 14:15",
+    slaMins: 1520,
+    referralType: "RETURN_TO_DUTY",
+    documentedConcern: "Return-to-duty assessment following 3-month medical leave post-incident recovery.",
+    suggestedFocusModules: ["MOD_EMOTIONAL", "MOD_INSIGHT"],
+    focusModules: ["MOD_EMOTIONAL", "MOD_INSIGHT"],
+    moduleApproved: true,
+    moduleApprovedBy: "Dr. O. Adeleke (MDCN #48291)",
+    moduleApprovedAt: "21 Jul, 13:00",
   },
   {
     id: "c5",
@@ -87,6 +126,12 @@ const CASES: CaseItem[] = [
     tier: "ELEVATED",
     completedAt: "21 Jul, 09:55",
     slaMins: 340,
+    referralType: "ROUTINE_RENEWAL",
+    suggestedFocusModules: [],
+    focusModules: [],
+    moduleApproved: true,
+    moduleApprovedBy: "Dr. A. Bello (MDCN #39182)",
+    moduleApprovedAt: "21 Jul, 09:00",
   },
 ];
 
@@ -252,7 +297,7 @@ export default function PsychiatristPortalPage() {
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
 
   // Workspace Tabs
-  const [leftTab, setLeftTab] = useState<"survey" | "audio" | "collateral">("survey");
+  const [leftTab, setLeftTab] = useState<"baseline" | "approval" | "survey" | "audio" | "collateral">("baseline");
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState("1x");
 
@@ -633,18 +678,22 @@ export default function PsychiatristPortalPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 min-h-[calc(100vh-160px)]">
               {/* Left Panel: Raw Intake Data */}
               <div className="border-r border-[#e2e5e3] p-7 pb-24 bg-white">
-                <div className="flex gap-1 border-b border-[#e2e5e3]">
-                  {(["survey", "audio", "collateral"] as const).map((tKey) => (
+                <div className="flex gap-1 border-b border-[#e2e5e3] overflow-x-auto pb-1">
+                  {(["baseline", "approval", "survey", "audio", "collateral"] as const).map((tKey) => (
                     <button
                       key={tKey}
                       onClick={() => setLeftTab(tKey)}
-                      className={`pb-2.5 px-1 mr-5 font-heading text-[13.5px] font-semibold border-b-2 transition-colors cursor-pointer bg-transparent ${
+                      className={`pb-2.5 px-1 mr-4 font-heading text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer bg-transparent ${
                         leftTab === tKey
                           ? "border-[#1B7339] text-[#1B7339]"
                           : "border-transparent text-[#6a716c] hover:text-[#121814]"
                       }`}
                     >
-                      {tKey === "survey"
+                      {tKey === "baseline"
+                        ? "20-Slot Baseline Floor"
+                        : tKey === "approval"
+                        ? "Referral & Focus Modules"
+                        : tKey === "survey"
                         ? "Self-Report Survey"
                         : tKey === "audio"
                         ? "Audio & Transcript"
@@ -652,6 +701,151 @@ export default function PsychiatristPortalPage() {
                     </button>
                   ))}
                 </div>
+
+                {/* Tab: Baseline 20 Slots Grouped by 8 Domains */}
+                {leftTab === "baseline" && (
+                  <div className="mt-5 space-y-5">
+                    {/* Validity / Response-Style Overlay */}
+                    {(() => {
+                      const validity = calculateValidityOverlay({ 1: 5, 2: 2, 3: 4, 4: 5, 5: 5 });
+                      return (
+                        <div className={`p-4 rounded-[3px] border text-[13px] ${
+                          validity.defensivenessFlag || validity.inconsistencyFlag
+                            ? "bg-[#b8791f10] border-[#b8791f44] text-[#8a5712]"
+                            : "bg-[#1B73390c] border-[#1B733933] text-[#12562b]"
+                        }`}>
+                          <div className="font-heading font-bold flex items-center justify-between text-[13.5px]">
+                            <span>RESPONSE-STYLE / VALIDITY OVERLAY</span>
+                            <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-white border border-current">
+                              Informational Only
+                            </span>
+                          </div>
+                          <div className="mt-1 text-[12.5px] leading-relaxed">
+                            Defensiveness Indicator: <strong>{validity.defensivenessScore} / 5</strong> &bull;
+                            Inconsistency Flag: <strong>{validity.inconsistencyFlag ? "FLAGGED" : "NORMAL"}</strong>
+                          </div>
+                          {validity.notes.map((note, nIdx) => (
+                            <div key={nIdx} className="mt-1 text-[12px] italic text-[#4a514c]">
+                              &bull; {note}
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
+
+                    <div className="text-[12px] text-[#6a716c] font-medium">
+                      Displaying 20 fixed baseline items grouped under 8 clinical assessment domains (CA POST / IACP FFDE Standard):
+                    </div>
+
+                    {Array.from(new Set(BASELINE_SLOTS.map((s) => s.domainTag))).map((domainTag) => {
+                      const slotsInDomain = BASELINE_SLOTS.filter((s) => s.domainTag === domainTag);
+                      const domainName = slotsInDomain[0]?.domainLabel || domainTag;
+                      return (
+                        <div key={domainTag} className="bg-[#f8f9fa] border border-[#e2e5e3] rounded-[4px] p-4">
+                          <div className="font-heading font-bold text-[13px] text-[#1B7339] border-b border-[#e2e5e3] pb-2 uppercase">
+                            {domainName} ({slotsInDomain.length} SLOTS)
+                          </div>
+                          <div className="mt-3 space-y-3">
+                            {slotsInDomain.map((slot) => (
+                              <div key={slot.slotNumber} className="bg-white border border-[#e2e5e3] rounded-[3px] p-3">
+                                <div className="flex justify-between items-center text-[11px] text-[#8a908c] font-heading">
+                                  <span>SLOT #{slot.slotNumber} &middot; {slot.itemFormat}</span>
+                                  <span className="text-[#1B7339] font-semibold">Response: AGREE (4/5)</span>
+                                </div>
+                                <div className="text-[13px] font-medium text-[#121814] mt-1.5">
+                                  {slot.itemContent}
+                                </div>
+                                {slot.followUpProbe && (
+                                  <div className="mt-2 text-[12px] text-[#4a514c] bg-[#f8f9fa] p-2 rounded-[2px] border-l-2 border-[#1B7339]">
+                                    <span className="font-semibold text-[#121814]">Clinician Probe:</span> {slot.followUpProbe}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Tab: Referral & Focus Module Governance */}
+                {leftTab === "approval" && (
+                  <div className="mt-5 space-y-4">
+                    {/* Agency Documented Concern Card */}
+                    <div className="bg-[#121814] text-white rounded-[4px] p-5 border border-[#ffffff1a]">
+                      <div className="flex justify-between items-center">
+                        <div className="text-[11px] font-heading font-bold text-[#5fd18a] tracking-widest uppercase">
+                          AGENCY REFERRAL DATA &middot; {activeCase.referralType}
+                        </div>
+                        <span className="text-[11px] px-2 py-0.5 bg-[#ffffff1a] rounded-[2px] text-[#cdd2ce]">
+                          Referral Type
+                        </span>
+                      </div>
+                      <div className="font-heading font-semibold text-[15px] text-white mt-3 leading-relaxed">
+                        {activeCase.documentedConcern || "Routine periodic evaluation. No specific agency incidents documented."}
+                      </div>
+                    </div>
+
+                    {/* Clinician Module Approval Gate */}
+                    <div className="bg-white border border-[#e2e5e3] rounded-[4px] p-5 shadow-xs">
+                      <div className="flex justify-between items-center border-b border-[#e2e5e3] pb-3">
+                        <div>
+                          <div className="font-heading font-bold text-[15px] text-[#121814]">
+                            CLINICIAN MODULE APPROVAL GATE
+                          </div>
+                          <div className="text-[12px] text-[#6a716c] mt-0.5">
+                            Focus modules require explicit psychiatrist confirmation before interview execution.
+                          </div>
+                        </div>
+                        <span className={`text-[11px] font-bold px-2.5 py-1 rounded-[2px] uppercase ${
+                          activeCase.moduleApproved
+                            ? "bg-[#1B73391f] text-[#1B7339] border border-[#1B733955]"
+                            : "bg-[#b8791f1f] text-[#b8791f] border border-[#b8791f55]"
+                        }`}>
+                          {activeCase.moduleApproved ? "APPROVED & LOCKED" : "APPROVAL PENDING"}
+                        </span>
+                      </div>
+
+                      <div className="mt-4 space-y-3">
+                        <div className="text-[12.5px] font-semibold text-[#121814]">
+                          Applied Focus Modules:
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.values(FOCUS_MODULE_DEFINITIONS).map((mod) => {
+                            const isSelected = activeCase.focusModules.includes(mod.code);
+                            const isSuggested = activeCase.suggestedFocusModules.includes(mod.code);
+                            return (
+                              <div
+                                key={mod.code}
+                                className={`p-2.5 rounded-[3px] border text-[12px] flex items-center gap-2 ${
+                                  isSelected
+                                    ? "bg-[#1B73390d] border-[#1B7339] text-[#121814]"
+                                    : "bg-[#f8f9fa] border-[#e2e5e3] text-[#8a908c]"
+                                }`}
+                              >
+                                <span className={`w-2 h-2 rounded-full ${isSelected ? "bg-[#1B7339]" : "bg-[#c9cdca]"}`} />
+                                <span className="font-medium">{mod.title}</span>
+                                {isSuggested && (
+                                  <span className="text-[10px] bg-[#b8791f1f] text-[#b8791f] px-1.5 py-0.5 rounded-[2px] font-semibold">
+                                    System Suggested
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {activeCase.moduleApprovedBy && (
+                        <div className="mt-4 p-3 bg-[#f8f9fa] border border-[#e2e5e3] rounded-[3px] text-[12px] text-[#4a514c] flex justify-between">
+                          <span>Approved by: <strong>{activeCase.moduleApprovedBy}</strong></span>
+                          <span>Timestamp: {activeCase.moduleApprovedAt}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Tab 1: Survey */}
                 {leftTab === "survey" && (
