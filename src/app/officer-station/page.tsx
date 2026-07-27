@@ -280,7 +280,7 @@ function StationContent() {
 
       {/* STATION HEADER CHROME */}
       {screen !== "STATUS" && (
-        <div className="bg-[#08100b] border-b border-[#ffffff14] px-7 py-3 flex items-center justify-between gap-4">
+        <div className="bg-[#08100b] border-b border-[#ffffff14] px-7 py-3 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <Image
               src="/ALETHIA.png"
@@ -294,18 +294,37 @@ function StationContent() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-[11.5px] text-[#8a908c]">
-            <span className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#5fd18a] animate-pulse" />
-              Local Edge Cache Active
-            </span>
-            <span className="font-heading font-semibold text-white">TLS 1.3</span>
-            <Link
-              href="/"
-              className="px-2.5 py-1 bg-transparent hover:bg-white/5 border border-[#ffffff26] text-[#F8F9FA] hover:text-white rounded-[2px] text-[11px] font-heading font-semibold transition-colors cursor-pointer"
-            >
-              Exit to Home
-            </Link>
+          {/* Multilingual Selector starting right from OFF-01 PIN */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1 bg-[#121814] border border-[#ffffff26] p-1 rounded-[3px]">
+              <span className="text-[10px] font-heading font-semibold text-[#5fd18a] px-1.5 uppercase">🌐 Language:</span>
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <button
+                  key={l.code}
+                  onClick={() => setSelectedLang(l.code)}
+                  className={`px-2 py-0.5 rounded-[2px] text-[10.5px] font-heading font-semibold transition-colors cursor-pointer ${
+                    selectedLang === l.code
+                      ? "bg-[#1B7339] text-white"
+                      : "text-[#8a908c] hover:text-white hover:bg-white/5"
+                  }`}
+                >
+                  {l.nativeName.split(" ")[0]}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-3 text-[11.5px] text-[#8a908c]">
+              <span className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#5fd18a] animate-pulse" />
+                Edge Node Active
+              </span>
+              <Link
+                href="/"
+                className="px-2.5 py-1 bg-transparent hover:bg-white/5 border border-[#ffffff26] text-[#F8F9FA] hover:text-white rounded-[2px] text-[11px] font-heading font-semibold transition-colors cursor-pointer"
+              >
+                Exit
+              </Link>
+            </div>
           </div>
         </div>
       )}
@@ -321,11 +340,32 @@ function StationContent() {
               </div>
 
               <h1 className="font-heading font-bold text-3xl text-white mt-6">
-                Enter Session PIN
+                {selectedLang === "pcm"
+                  ? "Enter Session PIN Code"
+                  : selectedLang === "yo"
+                  ? "Tẹ Nọmba PIN Rẹ Sílẹ̀"
+                  : selectedLang === "ha"
+                  ? "Shigar da Lambar PIN"
+                  : selectedLang === "ig"
+                  ? "Fanye Nọmba PIN Gị"
+                  : "Enter Session PIN"}
               </h1>
               <p className="text-[14px] text-[#8a908c] mt-2.5 leading-relaxed">
-                Your proctor has issued a 6-digit PIN to authorize this assessment.
+                {selectedLang === "pcm"
+                  ? "Your proctor don give you 6-digit PIN to start dis evaluation."
+                  : selectedLang === "yo"
+                  ? "Ọ̀gá agbábọ́ rẹ ti fun ọ ni nọmba PIN oní-nọmba 6 láti bẹ̀rẹ̀ àyẹ̀wò yìí."
+                  : selectedLang === "ha"
+                  ? "Mai gudanarwa ya ba ka lambar PIN ta siffofi 6 don fara wannan binciken."
+                  : selectedLang === "ig"
+                  ? "Onye na-elekọta gị enyela gị nọmba PIN nke ọnụọgụ 6 iji malite nyocha a."
+                  : "Your proctor has issued a 6-digit PIN to authorize this assessment."}
               </p>
+
+              {/* Tiny Arrow Guidance Banner for OFF-01 */}
+              <div className="mt-5 p-3 bg-[#1B733919] border border-[#1B733955] rounded-[3px] text-[12.5px] text-[#5fd18a] font-medium flex items-center justify-center gap-2">
+                <span>👇 <strong>STEP 1 INSTRUCTION:</strong> Type your 6-digit PIN in the boxes below to unlock ➔</span>
+              </div>
 
               {stationLocked && (
                 <div className="mt-5 border border-[#b83a2f66] bg-[#b83a2f1a] p-4 rounded-[3px] text-left">
@@ -338,7 +378,7 @@ function StationContent() {
                 </div>
               )}
 
-              <div className="flex gap-2.5 justify-center mt-7">
+              <div className="flex gap-2.5 justify-center mt-6">
                 {pin.map((digit, idx) => (
                   <input
                     key={idx}
@@ -357,7 +397,7 @@ function StationContent() {
                 <div className="mt-4 text-[13px] text-[#e8897f]">{pinError}</div>
               )}
 
-              <div className="mt-8">
+              <div className="mt-7">
                 <button
                   type="button"
                   onClick={() => alert("Proctor notified! Assistance is on the way.")}
@@ -378,13 +418,18 @@ function StationContent() {
         {screen === "IDENTITY" && (
           <div className="max-w-[900px] mx-auto px-6 py-10 lg:py-14">
             <div className="text-[11px] font-semibold tracking-[0.16em] text-[#5fd18a] uppercase font-heading">
-              STEP 1 OF 6 &middot; IDENTITY CONFIRMATION
+              STEP 1 OF 6 &middot; IDENTITY CONFIRMATION &amp; HARDWARE VERIFICATION
             </div>
             <h1 className="font-heading font-bold text-3xl text-white mt-2">
-              Confirm your identity &amp; check your headset
+              Confirm your identity &amp; record voice verification
             </h1>
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mt-8">
+            {/* Tiny Arrow Guidance Banner for OFF-02 */}
+            <div className="mt-5 p-3.5 bg-[#1B733919] border border-[#1B733955] rounded-[3px] text-[13px] text-[#5fd18a] font-medium flex items-center justify-between flex-wrap gap-2">
+              <span>👇 <strong>STEP 2 INSTRUCTION:</strong> Verify your rank &amp; service details on the left, test headset audio and record your spoken voice verification on the right ➔</span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mt-6">
               {/* Left: Officer Details */}
               <div className="md:col-span-5 bg-[#121814] border border-[#ffffff1a] rounded-[4px] p-6">
                 <div className="w-full aspect-square rounded-[3px] bg-gradient-to-br from-[#1a211c] to-[#151b17] border border-[#ffffff14] flex items-center justify-center text-[11px] font-heading text-[#5c635e] tracking-widest">
@@ -428,9 +473,9 @@ function StationContent() {
                 </div>
               </div>
 
-              {/* Right: Hardware Checks */}
+              {/* Right: Hardware & Voice Identity Checks */}
               <div className="md:col-span-7 flex flex-col gap-4">
-                {/* Audio Check */}
+                {/* Headset Audio Check */}
                 <div
                   className={`bg-[#121814] border rounded-[4px] p-6 transition-colors ${
                     audioTested ? "border-[#1B733966]" : "border-[#ffffff1a]"
@@ -438,16 +483,16 @@ function StationContent() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-heading font-semibold text-[16px] text-white">
-                      Audio Check {audioTested && "✓"}
+                      1. Headset Audio Check {audioTested && "✓"}
                     </span>
-                    <span className="text-[11px] text-[#8a908c]">Headset output</span>
+                    <span className="text-[11px] text-[#8a908c]">Headset sound</span>
                   </div>
                   <div className="flex items-center gap-4 mt-4">
                     <button
                       onClick={() => setAudioTested(true)}
-                      className="bg-[#1B7339] hover:bg-[#12562b] text-white px-4.5 py-2.5 rounded-[2px] font-semibold text-[13px] cursor-pointer"
+                      className="bg-[#1B7339] hover:bg-[#12562b] text-white px-4.5 py-2.5 rounded-[2px] font-semibold text-[13px] cursor-pointer flex items-center gap-2"
                     >
-                      &blackright; Play Test Sound
+                      <span>►</span> Play Test Sound
                     </button>
                     <input
                       type="range"
@@ -463,7 +508,7 @@ function StationContent() {
                   </div>
                 </div>
 
-                {/* Microphone Check */}
+                {/* Voice Identity Verification & Microphone Recording */}
                 <div
                   className={`bg-[#121814] border rounded-[4px] p-6 transition-colors ${
                     micTested ? "border-[#1B733966]" : "border-[#ffffff1a]"
@@ -471,36 +516,58 @@ function StationContent() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-heading font-semibold text-[16px] text-white">
-                      Microphone Check {micTested && "✓"}
+                      2. Spoken Voice Verification {micTested && "✓"}
                     </span>
-                    <span className="text-[11px] text-[#8a908c]">3-sec record &amp; playback</span>
+                    <span className="text-[11px] text-[#8a908c]">Recorded for Evaluator</span>
                   </div>
 
-                  <div className="h-14 mt-4 flex items-center gap-1 px-1 bg-[#0d1210] border border-[#ffffff14] rounded-[2px]">
+                  {/* Voice Verification Prompt Box */}
+                  <div className="mt-3 p-3.5 bg-[#0d1210] border border-[#ffffff1f] rounded-[3px] text-[13px] text-white font-medium leading-relaxed">
+                    <span className="text-[#5fd18a] font-bold block mb-1 font-heading text-[10.5px] uppercase tracking-wider">
+                      🗣️ Spoken Voice Prompt:
+                    </span>
+                    "My name is <strong className="text-[#5fd18a]">{officerNameParam}</strong> ({officerRankParam}), Service No. <strong className="text-[#5fd18a]">{serviceNoParam}</strong> with the <strong>{agencyParam}</strong>."
+                  </div>
+
+                  {/* Audio Wave Visualizer */}
+                  <div className="h-12 mt-3.5 flex items-center gap-1 px-1 bg-[#0d1210] border border-[#ffffff14] rounded-[2px]">
                     {Array.from({ length: 40 }).map((_, i) => (
                       <span
                         key={i}
                         className={`flex-1 h-full rounded-[1px] transition-all ${
-                          micTesting ? "bg-[#5fd18a] animate-pulse" : "bg-[#2a332c] h-[20%]"
+                          micTesting ? "bg-[#5fd18a] animate-pulse" : micTested ? "bg-[#1B7339] h-[50%]" : "bg-[#2a332c] h-[20%]"
                         }`}
                       />
                     ))}
                   </div>
 
-                  <button
-                    onClick={handleTestMic}
-                    className={`w-full mt-3.5 p-3 rounded-[2px] font-semibold text-[13px] cursor-pointer border transition-colors ${
-                      micTesting
-                        ? "bg-[#1B7339] text-white border-[#1B7339]"
-                        : "bg-transparent text-[#cdd2ce] border-[#ffffff26]"
-                    }`}
-                  >
-                    {micTesting
-                      ? "Listening... speak now into microphone"
-                      : micTested
-                      ? "✓ Playback verified — re-test microphone"
-                      : "Hold & Speak into Microphone"}
-                  </button>
+                  <div className="flex flex-col gap-2 mt-3.5">
+                    <button
+                      onClick={handleTestMic}
+                      className={`w-full p-3 rounded-[2px] font-semibold text-[13px] cursor-pointer border transition-colors ${
+                        micTesting
+                          ? "bg-[#1B7339] text-white border-[#1B7339]"
+                          : micTested
+                          ? "bg-[#1B733919] text-[#5fd18a] border-[#1B733955]"
+                          : "bg-[#1B7339] text-white border-[#1B7339]"
+                      }`}
+                    >
+                      {micTesting
+                        ? "🎙️ Recording... Speak your name & service number now!"
+                        : micTested
+                        ? "✓ Voice Identity Recording Captured — Re-record"
+                        : "🔴 Tap to Record Voice Identity Prompt"}
+                    </button>
+
+                    {micTested && (
+                      <button
+                        onClick={() => alert("Playing back your recorded voice identity prompt...")}
+                        className="w-full py-2 bg-transparent hover:bg-white/5 border border-[#ffffff26] text-[#cdd2ce] rounded-[2px] font-semibold text-[12px] cursor-pointer flex items-center justify-center gap-2"
+                      >
+                        <span>►</span> Play Back Voice Identity Sample
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -517,7 +584,7 @@ function StationContent() {
                     : "bg-[#ffffff1a] text-[#8a908c] cursor-not-allowed"
                 }`}
               >
-                Identity Correct &amp; Hardware Working &mdash; Proceed
+                Identity Correct &amp; Voice Recording Verified &mdash; Proceed &rarr;
               </button>
               <button
                 onClick={() => alert("Proctor notified of identity error.")}
@@ -542,8 +609,13 @@ function StationContent() {
               Choose your preferred language for the written questionnaire and consent documentation. Unapproved translations are gated behind clinical partner sign-off.
             </p>
 
+            {/* Tiny Arrow Guidance Banner for OFF-03 */}
+            <div className="mt-5 p-3.5 bg-[#1B733919] border border-[#1B733955] rounded-[3px] text-[13px] text-[#5fd18a] font-medium flex items-center justify-between flex-wrap gap-2">
+              <span>👇 <strong>STEP 3 INSTRUCTION:</strong> Tap your preferred language card below to set your questionnaire language ➔</span>
+            </div>
+
             {/* Language Selection Grid */}
-            <div className="mt-8 space-y-3.5">
+            <div className="mt-6 space-y-3.5">
               {(() => {
                 const availability = getAvailableLanguagesForSession();
                 return SUPPORTED_LANGUAGES.map((lang) => {
@@ -631,6 +703,11 @@ function StationContent() {
             <p className="text-[14px] text-[#8a908c] mt-2">
               Please read to the end. This evaluation is conducted under the Nigeria Data Protection Act (NDPA).
             </p>
+
+            {/* Tiny Arrow Guidance Banner for OFF-04 */}
+            <div className="mt-5 p-3.5 bg-[#1B733919] border border-[#1B733955] rounded-[3px] text-[13px] text-[#5fd18a] font-medium flex items-center justify-between flex-wrap gap-2">
+              <span>👇 <strong>STEP 4 INSTRUCTION:</strong> Scroll through the consent box below, check the agreement box, and tap 'Accept &amp; Begin' ➔</span>
+            </div>
 
             <div
               onScroll={handleConsentScroll}

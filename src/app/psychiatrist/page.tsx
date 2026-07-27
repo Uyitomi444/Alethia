@@ -1010,8 +1010,37 @@ export default function PsychiatristPortalPage() {
 
                 {/* Tab 2: Audio & Transcript */}
                 {leftTab === "audio" && (
-                  <div className="mt-5 space-y-4">
-                    <div className="bg-[#f8f9fa] border border-[#e2e5e3] rounded-[3px] p-4">
+                  <div className="mt-5 space-y-5">
+                    {/* Voice Identity Verification Sample from OFF-02 */}
+                    <div className="bg-[#f8f9fa] border border-[#e2e5e3] rounded-[4px] p-4.5">
+                      <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
+                        <div className="font-heading font-bold text-[13px] text-[#121814] uppercase tracking-wider flex items-center gap-2">
+                          <span>🗣️ Voice Identity Verification Sample (OFF-02)</span>
+                        </div>
+                        <span className="text-[10.5px] font-bold px-2 py-0.5 bg-[#1B733919] text-[#1B7339] border border-[#1B733944] rounded-[2px] font-heading uppercase">
+                          Captured at Intake
+                        </span>
+                      </div>
+                      <p className="text-[12.5px] text-[#4a514c] font-medium italic mb-3">
+                        "My name is Insp. A. Bello (Inspector), Service No. NPF/AR/118432 with the Nigeria Police Force."
+                      </p>
+
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => setPlaying(!playing)}
+                          className="bg-[#1B7339] hover:bg-[#12562b] text-white rounded-[2px] px-3 py-1.5 font-heading text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span>{playing ? "❚❚ Pause" : "▶ Play Voice Identity"}</span>
+                        </button>
+                        <span className="text-[11.5px] text-[#6a716c] font-mono">00:04 / 00:04 &middot; Clear Audio Quality (16kHz PCM)</span>
+                      </div>
+                    </div>
+
+                    {/* Adaptive Focus Interview Audio Recording (OFF-07) */}
+                    <div className="bg-[#f8f9fa] border border-[#e2e5e3] rounded-[4px] p-4.5">
+                      <div className="font-heading font-bold text-[13px] text-[#121814] uppercase tracking-wider mb-3">
+                        🎙️ Adaptive Focus Interview Recording (OFF-07)
+                      </div>
                       <div className="flex items-center gap-3 mb-3">
                         <button
                           onClick={() => setPlaying(!playing)}
