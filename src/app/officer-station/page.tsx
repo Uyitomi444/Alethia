@@ -577,13 +577,6 @@ function StationContent() {
                 {BASELINE_SLOTS[bIndex].itemContent}
               </div>
 
-              {BASELINE_SLOTS[bIndex].followUpProbe && (
-                <div className="mt-4 p-3.5 bg-[#0d1210] border border-[#ffffff14] rounded-[3px] text-[12.5px] text-[#5fd18a] leading-relaxed">
-                  <span className="font-semibold text-white">Clinician Probe Preview:</span>{" "}
-                  {BASELINE_SLOTS[bIndex].followUpProbe}
-                </div>
-              )}
-
               {/* Response Options */}
               <div className="flex flex-col gap-2.5 mt-8">
                 {(BASELINE_SLOTS[bIndex].itemFormat === "TRUE_FALSE"

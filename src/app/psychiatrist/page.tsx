@@ -755,11 +755,6 @@ export default function PsychiatristPortalPage() {
                                 <div className="text-[13px] font-medium text-[#121814] mt-1.5">
                                   {slot.itemContent}
                                 </div>
-                                {slot.followUpProbe && (
-                                  <div className="mt-2 text-[12px] text-[#4a514c] bg-[#f8f9fa] p-2 rounded-[2px] border-l-2 border-[#1B7339]">
-                                    <span className="font-semibold text-[#121814]">Clinician Probe:</span> {slot.followUpProbe}
-                                  </div>
-                                )}
                               </div>
                             ))}
                           </div>

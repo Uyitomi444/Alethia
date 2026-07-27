@@ -67,7 +67,6 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Emotional Regulation & Stress Tolerance",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "After a difficult shift, I am usually back to feeling like myself by the next day.",
-    followUpProbe: "CLINICIAN PROBE: Can you describe a recent duty shift where you felt overwhelmed?",
   },
   {
     slotNumber: 2,
@@ -91,7 +90,6 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Impulse Control & Firearm Safety",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "There have been recent moments on duty when I acted faster than I intended to.",
-    followUpProbe: "CLINICIAN PROBE: What steps do you take when feeling sudden frustration on duty?",
   },
   {
     slotNumber: 5,
@@ -115,7 +113,6 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Anger Management & Aggression",
     itemFormat: "TRUE_FALSE",
     itemContent: "In the last six months, someone close to me has commented on my temper.",
-    followUpProbe: "CLINICIAN PROBE: How do you respond when a member of the public challenges your authority?",
   },
   {
     slotNumber: 8,
@@ -132,7 +129,6 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Judgment & Decision-Making Under Pressure",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "When information is incomplete, I am comfortable pausing before I act.",
-    followUpProbe: "CLINICIAN PROBE: Walk me through a situation where you had to make a split-second decision under threat.",
   },
   {
     slotNumber: 10,
@@ -149,7 +145,6 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Substance Use & Risk-Taking Behavior",
     itemFormat: "TRUE_FALSE",
     itemContent: "I have used alcohol or another substance to wind down after a shift in the past month.",
-    followUpProbe: "CLINICIAN PROBE: Have you used alcohol or medication to manage sleep or stress after shifts?",
   },
   {
     slotNumber: 12,
@@ -166,7 +161,6 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Sleep, Recovery & Burnout Proxies",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "I am generally getting enough rest to function well on duty.",
-    followUpProbe: "CLINICIAN PROBE: How many hours of restful sleep do you average before a shift assignment?",
   },
   {
     slotNumber: 14,
@@ -183,7 +177,6 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Insight & Operational Self-Awareness",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "I can usually tell when my stress levels are affecting how I do my job.",
-    followUpProbe: "CLINICIAN PROBE: When do you know you need to step back or ask for backup?",
   },
   {
     slotNumber: 16,
@@ -216,7 +209,6 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainLabel: "Integrity & Rule Adherence",
     itemFormat: "THREE_POINT_LIKERT",
     itemContent: "Procedures sometimes get in the way of doing the job properly.",
-    followUpProbe: "CLINICIAN PROBE: How do you handle directives from command that you personally disagree with?",
   },
   {
     slotNumber: 20,
