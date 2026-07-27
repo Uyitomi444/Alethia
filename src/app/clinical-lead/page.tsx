@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import React, { useState, useEffect } from "react";
 
-import { SJT_ITEMS } from "@/lib/clinical/sjtData";
+import { ALL_SJT_ITEMS } from "@/lib/clinical/sjtData";
 
 type LeadTab = "dashboard" | "sjt" | "calibration" | "reassign" | "consultqueue";
 
@@ -529,7 +529,7 @@ export default function ClinicalLeadPortalPage() {
             </p>
 
             <div className="mt-6 space-y-4">
-              {SJT_ITEMS.map((item) => (
+              {ALL_SJT_ITEMS.map((item) => (
                 <div key={item.id} className="p-5 rounded-[4px] border border-[#e2e5e3] bg-white flex flex-col md:flex-row gap-5 items-start">
                   <img
                     src={item.imageAssetPath}

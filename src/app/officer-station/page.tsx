@@ -11,7 +11,7 @@ import {
   getAvailableLanguagesForSession,
   calculateValidityOverlay,
 } from "@/lib/clinical/questionModules";
-import { SJT_ITEMS, SjtOptionKey } from "@/lib/clinical/sjtData";
+import { SJT_ITEMS, SJT_SET_B_ITEMS, SjtOptionKey } from "@/lib/clinical/sjtData";
 
 type StepKey =
   | "PIN"
@@ -106,10 +106,13 @@ function StationContent() {
   const [scopeNarrowingError, setScopeNarrowingError] = useState(false);
 
   // OFF-05.5 Situational Judgment Module (SJT) State
+  const [sjtSet, setSjtSet] = useState<"SET_A" | "SET_B">("SET_A");
   const [sjtIndex, setSjtIndex] = useState(0);
   const [sjtAnswers, setSjtAnswers] = useState<Record<number, { optionKey: SjtOptionKey; timeTakenSeconds: number }>>({});
   const [sjtStartTime, setSjtStartTime] = useState<number>(Date.now());
   const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
+
+  const currentSjtItems = sjtSet === "SET_A" ? SJT_ITEMS : SJT_SET_B_ITEMS;
 
   // OFF-05 Focus Module Survey State
   const [qIndex, setQIndex] = useState(0);
@@ -834,23 +837,55 @@ function StationContent() {
               </div>
             )}
 
+            {/* SJT Module Set Switcher (Set A Crisis vs Set B Routine Conduct) */}
+            <div className="mb-5 flex items-center gap-2 p-1.5 bg-[#121814] border border-[#ffffff1a] rounded-[4px]">
+              <button
+                onClick={() => {
+                  setSjtSet("SET_A");
+                  setSjtIndex(0);
+                  setSjtStartTime(Date.now());
+                }}
+                className={`flex-1 py-2 text-[12.5px] font-heading font-semibold rounded-[2px] transition-colors cursor-pointer ${
+                  sjtSet === "SET_A"
+                    ? "bg-[#1B7339] text-white"
+                    : "bg-transparent text-[#8a908c] hover:text-white"
+                }`}
+              >
+                Set A: Crisis Judgment (Scenarios 1-20)
+              </button>
+              <button
+                onClick={() => {
+                  setSjtSet("SET_B");
+                  setSjtIndex(0);
+                  setSjtStartTime(Date.now());
+                }}
+                className={`flex-1 py-2 text-[12.5px] font-heading font-semibold rounded-[2px] transition-colors cursor-pointer ${
+                  sjtSet === "SET_B"
+                    ? "bg-[#1B7339] text-white"
+                    : "bg-transparent text-[#8a908c] hover:text-white"
+                }`}
+              >
+                Set B: Routine Conduct (Scenarios B1-B20)
+              </button>
+            </div>
+
             {/* Header & Progress */}
             <div className="flex items-center justify-between flex-wrap gap-2 text-[12px] text-[#8a908c]">
               <span className="font-heading font-semibold tracking-[0.06em] text-[#5fd18a] uppercase">
-                {SJT_ITEMS[sjtIndex].domainLabel}
+                {currentSjtItems[sjtIndex].domainLabel}
               </span>
-              <span>Scenario {sjtIndex + 1} of 20</span>
+              <span>Scenario {sjtIndex + 1} of {currentSjtItems.length}</span>
             </div>
 
             <div className="flex items-center gap-3 mt-3">
               <div className="flex-1 h-1.5 bg-[#ffffff14] rounded-full overflow-hidden">
                 <div
                   className="h-full bg-[#5fd18a] transition-all duration-300"
-                  style={{ width: `${((sjtIndex + 1) / 20) * 100}%` }}
+                  style={{ width: `${((sjtIndex + 1) / currentSjtItems.length) * 100}%` }}
                 />
               </div>
               <span className="font-heading font-semibold text-[13px] text-[#cdd2ce]">
-                SCENARIO {sjtIndex + 1} / 20
+                SCENARIO {sjtIndex + 1} / {currentSjtItems.length}
               </span>
             </div>
 
@@ -858,7 +893,7 @@ function StationContent() {
             <div className="bg-[#121814] border border-[#ffffff1a] rounded-[4px] p-6 sm:p-8 mt-6">
               <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
                 <div className="text-[11px] tracking-[0.14em] text-[#8a908c] font-heading uppercase">
-                  SJT ITEM #{SJT_ITEMS[sjtIndex].itemNumber} &middot; {SJT_ITEMS[sjtIndex].domainTag}
+                  SJT ITEM #{currentSjtItems[sjtIndex].itemNumber} &middot; {currentSjtItems[sjtIndex].domainTag}
                 </div>
                 <span className="text-[10.5px] px-2.5 py-1 bg-[#1B73391f] border border-[#1B733955] text-[#5fd18a] rounded-[2px] font-semibold font-heading uppercase">
                   Language: {SUPPORTED_LANGUAGES.find((l) => l.code === selectedLang)?.nativeName || "English"}
@@ -868,12 +903,12 @@ function StationContent() {
               {/* Scenario Image Display */}
               <div className="relative group rounded-[4px] overflow-hidden border border-[#ffffff1f] bg-black">
                 <img
-                  src={SJT_ITEMS[sjtIndex].imageAssetPath}
-                  alt={SJT_ITEMS[sjtIndex].imageAltText[selectedLang] || SJT_ITEMS[sjtIndex].imageAltText.en}
+                  src={currentSjtItems[sjtIndex].imageAssetPath}
+                  alt={currentSjtItems[sjtIndex].imageAltText[selectedLang] || currentSjtItems[sjtIndex].imageAltText.en}
                   className="w-full h-56 sm:h-72 object-cover transition-transform duration-300 group-hover:scale-[1.01]"
                 />
                 <button
-                  onClick={() => setEnlargedImage(SJT_ITEMS[sjtIndex].imageAssetPath)}
+                  onClick={() => setEnlargedImage(currentSjtItems[sjtIndex].imageAssetPath)}
                   className="absolute bottom-3 right-3 bg-[#0d1210ee] hover:bg-[#1B7339] border border-[#ffffff33] text-white px-3 py-1.5 rounded-[2px] text-[12px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>🔍 Tap to Enlarge</span>
@@ -882,15 +917,15 @@ function StationContent() {
 
               {/* Scenario Text */}
               <div className="font-heading font-bold text-lg sm:text-xl leading-relaxed mt-6 text-white">
-                {SJT_ITEMS[sjtIndex].title[selectedLang] || SJT_ITEMS[sjtIndex].title.en}
+                {currentSjtItems[sjtIndex].title[selectedLang] || currentSjtItems[sjtIndex].title.en}
               </div>
               <p className="text-[15px] sm:text-[16px] text-[#cdd2ce] mt-2 leading-relaxed">
-                {SJT_ITEMS[sjtIndex].scenarioText[selectedLang] || SJT_ITEMS[sjtIndex].scenarioText.en}
+                {currentSjtItems[sjtIndex].scenarioText[selectedLang] || currentSjtItems[sjtIndex].scenarioText.en}
               </p>
 
               {/* 4 Options A, B, C, D */}
               <div className="flex flex-col gap-3 mt-6">
-                {SJT_ITEMS[sjtIndex].options.map((opt) => {
+                {currentSjtItems[sjtIndex].options.map((opt) => {
                   const isSelected = sjtAnswers[sjtIndex]?.optionKey === opt.key;
                   return (
                     <button

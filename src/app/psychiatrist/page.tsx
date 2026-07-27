@@ -9,7 +9,7 @@ import {
   calculateValidityOverlay,
   suggestModulesForReferral,
 } from "@/lib/clinical/questionModules";
-import { SJT_ITEMS } from "@/lib/clinical/sjtData";
+import { SJT_ITEMS, SJT_SET_B_ITEMS, ALL_SJT_ITEMS } from "@/lib/clinical/sjtData";
 
 type PriorityTier = "URGENT" | "ELEVATED" | "ROUTINE";
 type AssessmentType = "INITIAL" | "RENEWAL" | "APPEAL";
@@ -789,9 +789,16 @@ export default function PsychiatristPortalPage() {
                       </p>
                     </div>
 
+                    {/* Set A vs Set B Section Header */}
+                    <div className="flex items-center justify-between border-b border-[#e2e5e3] pb-2">
+                      <div className="font-heading font-bold text-[13px] text-[#121814] uppercase tracking-wider">
+                        20 Scenarios Set A (Crisis Judgment) &amp; 20 Scenarios Set B (Routine Conduct)
+                      </div>
+                    </div>
+
                     {/* SJT Items List */}
                     <div className="space-y-4">
-                      {SJT_ITEMS.map((item, idx) => {
+                      {ALL_SJT_ITEMS.map((item, idx) => {
                         const mockSelectedOption = item.options[idx % 4];
                         const mockTimeTakenSeconds = 12 + (idx * 3) % 25;
 
