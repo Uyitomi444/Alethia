@@ -568,7 +568,7 @@ function StationContent() {
                 onClick={() => setScreen("CONSENT")}
                 className="bg-[#1B7339] hover:bg-[#12562b] text-white px-8 py-3.5 rounded-[2px] font-semibold text-[15px] transition-colors cursor-pointer"
               >
-                Proceed to Consent in English (Official) &rarr;
+                Proceed to Consent in {SUPPORTED_LANGUAGES.find((l) => l.code === selectedLang)?.nativeName || "English"} &rarr;
               </button>
               <button
                 onClick={() => setScreen("IDENTITY")}
