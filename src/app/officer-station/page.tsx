@@ -80,6 +80,7 @@ function StationContent() {
 
   // OFF-01 PIN State
   const [pin, setPin] = useState(["", "", "", "", "", ""]);
+  const [pinVerified, setPinVerified] = useState(false);
   const [pinAttempts, setPinAttempts] = useState(0);
   const [pinError, setPinError] = useState("");
   const [stationLocked, setStationLocked] = useState(false);
@@ -194,6 +195,7 @@ function StationContent() {
     if (idx === 5 && clean) {
       const fullPin = nextPin.join("");
       if (fullPin === "481902") {
+        setPinVerified(true);
         setScreen("IDENTITY");
       } else {
         const attempts = pinAttempts + 1;
@@ -232,19 +234,44 @@ function StationContent() {
           OFFICER FLOW &bull; DEMO STEPS:
         </span>
         <div className="flex items-center gap-1.5 flex-wrap">
-          {STEPS.map((s) => (
-            <button
-              key={s.key}
-              onClick={() => setScreen(s.key)}
-              className={`font-heading text-[11px] font-semibold tracking-[0.04em] px-2.5 py-1 rounded-[2px] cursor-pointer border transition-colors ${
-                screen === s.key
-                  ? "bg-[#1B7339] text-white border-[#1B7339]"
-                  : "bg-transparent text-[#8a908c] border-[#ffffff26] hover:border-white"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
+          {STEPS.map((s) => {
+            // Step Completion Lock Rule: Officer cannot skip ahead unless preceding sections are completed
+            const isUnlocked =
+              s.key === "PIN" ||
+              (s.key === "IDENTITY" && pinVerified) ||
+              (s.key === "LANG" && pinVerified && audioTested && micTested) ||
+              (s.key === "CONSENT" && pinVerified && audioTested && micTested) ||
+              (s.key === "BASELINE" && pinVerified && audioTested && micTested && ack) ||
+              (s.key === "SJT" && Object.keys(baselineAnswers).length >= 20) ||
+              (s.key === "SURVEY" && Object.keys(sjtAnswers).length >= 20) ||
+              (s.key === "VOICE" && Object.keys(surveyAnswers).length > 0) ||
+              (s.key === "SYNC" && hasRecording) ||
+              (s.key === "DONE" && syncPct === 100) ||
+              (s.key === "STATUS" && syncPct === 100);
+
+            const isActive = screen === s.key;
+
+            return (
+              <button
+                key={s.key}
+                onClick={() => {
+                  if (isUnlocked) setScreen(s.key);
+                }}
+                disabled={!isUnlocked}
+                title={!isUnlocked ? "Complete preceding assessment sections to unlock" : undefined}
+                className={`font-heading text-[11px] font-semibold tracking-[0.04em] px-2.5 py-1 rounded-[2px] transition-colors border ${
+                  isActive
+                    ? "bg-[#1B7339] text-white border-[#1B7339] cursor-default"
+                    : isUnlocked
+                    ? "bg-transparent text-[#cdd2ce] border-[#ffffff26] hover:border-white cursor-pointer"
+                    : "bg-[#ffffff09] text-[#6a716c] border-[#ffffff0f] cursor-not-allowed opacity-50"
+                }`}
+              >
+                {!isUnlocked && "🔒 "}
+                {s.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
