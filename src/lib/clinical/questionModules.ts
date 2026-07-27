@@ -23,14 +23,14 @@ export type AssessmentDomain =
   | "SOCIAL_SUPPORT"
   | "INTEGRITY_AUTHORITY";
 
-export type ItemFormat = "FIVE_POINT_LIKERT" | "TRUE_FALSE" | "FORCED_CHOICE_PAIR";
+export type ItemFormat = "THREE_POINT_LIKERT" | "FIVE_POINT_LIKERT" | "TRUE_FALSE" | "FORCED_CHOICE_PAIR";
 
 export interface BaselineSlot {
   slotNumber: number;
   domainTag: AssessmentDomain;
   domainLabel: string;
   itemFormat: ItemFormat;
-  itemContent: string; // Clinician-supplied item text
+  itemContent: string; // Clinician-supplied draft item text
   followUpProbe?: string; // Optional clinician-authored follow-up probe
 }
 
@@ -57,7 +57,7 @@ export interface ValidityOverlayResult {
 
 /**
  * 20 Baseline Item Slots - Anchored to 8 Domains
- * Shipping with explicit placeholder strings awaiting clinical partner authoring.
+ * Draft clinical questions populated for clinical review.
  */
 export const BASELINE_SLOTS: BaselineSlot[] = [
   // Slots 1-3 — Emotional regulation and stress tolerance
@@ -65,23 +65,23 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     slotNumber: 1,
     domainTag: "EMOTIONAL_REGULATION",
     domainLabel: "Emotional Regulation & Stress Tolerance",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 1 — AWAITING CLINICAL CONTENT (Emotional Stability Item 1)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "After a difficult shift, I am usually back to feeling like myself by the next day.",
     followUpProbe: "CLINICIAN PROBE: Can you describe a recent duty shift where you felt overwhelmed?",
   },
   {
     slotNumber: 2,
     domainTag: "EMOTIONAL_REGULATION",
     domainLabel: "Emotional Regulation & Stress Tolerance",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 2 — AWAITING CLINICAL CONTENT (Emotional Stability Item 2)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "Lately, small frustrations at work affect me more than they used to.",
   },
   {
     slotNumber: 3,
     domainTag: "EMOTIONAL_REGULATION",
     domainLabel: "Emotional Regulation & Stress Tolerance",
-    itemFormat: "TRUE_FALSE",
-    itemContent: "SLOT 3 — AWAITING CLINICAL CONTENT (Stress Reactivity Item 3)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "I can stay composed when a situation escalates unexpectedly.",
   },
 
   // Slots 4-6 — Impulse control and attention to safety
@@ -89,23 +89,23 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     slotNumber: 4,
     domainTag: "IMPULSE_CONTROL",
     domainLabel: "Impulse Control & Firearm Safety",
-    itemFormat: "FORCED_CHOICE_PAIR",
-    itemContent: "SLOT 4 — AWAITING CLINICAL CONTENT (Impulse Control Item 1)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "There have been recent moments on duty when I acted faster than I intended to.",
     followUpProbe: "CLINICIAN PROBE: What steps do you take when feeling sudden frustration on duty?",
   },
   {
     slotNumber: 5,
     domainTag: "IMPULSE_CONTROL",
     domainLabel: "Impulse Control & Firearm Safety",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 5 — AWAITING CLINICAL CONTENT (Safety Discipline Item 2)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "I consistently follow safety procedures even when they slow things down.",
   },
   {
     slotNumber: 6,
     domainTag: "IMPULSE_CONTROL",
     domainLabel: "Impulse Control & Firearm Safety",
-    itemFormat: "TRUE_FALSE",
-    itemContent: "SLOT 6 — AWAITING CLINICAL CONTENT (Tactical Restraint Item 3)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "In the past few months, I have found it harder to hold back a reaction than I once did.",
   },
 
   // Slots 7-8 — Anger management and aggression patterns
@@ -113,8 +113,8 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     slotNumber: 7,
     domainTag: "ANGER_AGGRESSION",
     domainLabel: "Anger Management & Aggression",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 7 — AWAITING CLINICAL CONTENT (Anger Triggers Item 1)",
+    itemFormat: "TRUE_FALSE",
+    itemContent: "In the last six months, someone close to me has commented on my temper.",
     followUpProbe: "CLINICIAN PROBE: How do you respond when a member of the public challenges your authority?",
   },
   {
@@ -122,7 +122,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "ANGER_AGGRESSION",
     domainLabel: "Anger Management & Aggression",
     itemFormat: "TRUE_FALSE",
-    itemContent: "SLOT 8 — AWAITING CLINICAL CONTENT (Aggression Control Item 2)",
+    itemContent: "There are situations at work where I feel my anger builds faster than the situation warrants.",
   },
 
   // Slots 9-10 — Decision-making and judgment under pressure
@@ -130,16 +130,16 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     slotNumber: 9,
     domainTag: "JUDGMENT_PRESSURE",
     domainLabel: "Judgment & Decision-Making Under Pressure",
-    itemFormat: "FORCED_CHOICE_PAIR",
-    itemContent: "SLOT 9 — AWAITING CLINICAL CONTENT (High-Stakes Reasoning Item 1)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "When information is incomplete, I am comfortable pausing before I act.",
     followUpProbe: "CLINICIAN PROBE: Walk me through a situation where you had to make a split-second decision under threat.",
   },
   {
     slotNumber: 10,
     domainTag: "JUDGMENT_PRESSURE",
     domainLabel: "Judgment & Decision-Making Under Pressure",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 10 — AWAITING CLINICAL CONTENT (Risk Assessment Item 2)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "Recently I have second-guessed decisions I made on duty more than usual.",
   },
 
   // Slots 11-12 — Substance use and risk-taking behavior
@@ -148,15 +148,15 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "SUBSTANCE_RISK",
     domainLabel: "Substance Use & Risk-Taking Behavior",
     itemFormat: "TRUE_FALSE",
-    itemContent: "SLOT 11 — AWAITING CLINICAL CONTENT (Substance Screening Item 1)",
+    itemContent: "I have used alcohol or another substance to wind down after a shift in the past month.",
     followUpProbe: "CLINICIAN PROBE: Have you used alcohol or medication to manage sleep or stress after shifts?",
   },
   {
     slotNumber: 12,
     domainTag: "SUBSTANCE_RISK",
     domainLabel: "Substance Use & Risk-Taking Behavior",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 12 — AWAITING CLINICAL CONTENT (Risk Exposure Item 2)",
+    itemFormat: "TRUE_FALSE",
+    itemContent: "My use of alcohol or other substances has changed in the last six months.",
   },
 
   // Slots 13-14 — Sleep, energy, and physical wellbeing as stress proxies
@@ -164,16 +164,16 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     slotNumber: 13,
     domainTag: "SLEEP_WELLBEING",
     domainLabel: "Sleep, Recovery & Burnout Proxies",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 13 — AWAITING CLINICAL CONTENT (Sleep Quality Item 1)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "I am generally getting enough rest to function well on duty.",
     followUpProbe: "CLINICIAN PROBE: How many hours of restful sleep do you average before a shift assignment?",
   },
   {
     slotNumber: 14,
     domainTag: "SLEEP_WELLBEING",
     domainLabel: "Sleep, Recovery & Burnout Proxies",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 14 — AWAITING CLINICAL CONTENT (Fatigue Recovery Item 2)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "I often feel physically worn down in a way that rest does not seem to fix.",
   },
 
   // Slots 15-16 — Insight and self-awareness regarding own functioning
@@ -181,16 +181,16 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     slotNumber: 15,
     domainTag: "INSIGHT_AWARENESS",
     domainLabel: "Insight & Operational Self-Awareness",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 15 — AWAITING CLINICAL CONTENT (Self-Awareness Item 1)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "I can usually tell when my stress levels are affecting how I do my job.",
     followUpProbe: "CLINICIAN PROBE: When do you know you need to step back or ask for backup?",
   },
   {
     slotNumber: 16,
     domainTag: "INSIGHT_AWARENESS",
     domainLabel: "Insight & Operational Self-Awareness",
-    itemFormat: "TRUE_FALSE",
-    itemContent: "SLOT 16 — AWAITING CLINICAL CONTENT (Help-Seeking Openness Item 2)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "If I were not functioning well, I would recognise it before someone else pointed it out.",
   },
 
   // Slots 17-18 — Social support, isolation, and interpersonal functioning
@@ -198,15 +198,15 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     slotNumber: 17,
     domainTag: "SOCIAL_SUPPORT",
     domainLabel: "Social Support & Peer Dynamics",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 17 — AWAITING CLINICAL CONTENT (Interpersonal Connection Item 1)",
+    itemFormat: "TRUE_FALSE",
+    itemContent: "There is at least one person I could talk to honestly about a hard day at work.",
   },
   {
     slotNumber: 18,
     domainTag: "SOCIAL_SUPPORT",
     domainLabel: "Social Support & Peer Dynamics",
-    itemFormat: "FIVE_POINT_LIKERT",
-    itemContent: "SLOT 18 — AWAITING CLINICAL CONTENT (Peer Conflict De-escalation Item 2)",
+    itemFormat: "TRUE_FALSE",
+    itemContent: "I have pulled away from people I am usually close to in recent months.",
   },
 
   // Slots 19-20 — Integrity, rule adherence, and attitude toward authority
@@ -214,16 +214,16 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     slotNumber: 19,
     domainTag: "INTEGRITY_AUTHORITY",
     domainLabel: "Integrity & Rule Adherence",
-    itemFormat: "FORCED_CHOICE_PAIR",
-    itemContent: "SLOT 19 — AWAITING CLINICAL CONTENT (SOP Adherence Item 1)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "Procedures sometimes get in the way of doing the job properly.",
     followUpProbe: "CLINICIAN PROBE: How do you handle directives from command that you personally disagree with?",
   },
   {
     slotNumber: 20,
     domainTag: "INTEGRITY_AUTHORITY",
     domainLabel: "Integrity & Rule Adherence",
-    itemFormat: "TRUE_FALSE",
-    itemContent: "SLOT 20 — AWAITING CLINICAL CONTENT (Accountability Culture Item 2)",
+    itemFormat: "THREE_POINT_LIKERT",
+    itemContent: "I would report a colleague's serious misconduct even at personal cost.",
   },
 ];
 

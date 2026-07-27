@@ -586,59 +586,38 @@ function StationContent() {
 
               {/* Response Options */}
               <div className="flex flex-col gap-2.5 mt-8">
-                {BASELINE_SLOTS[bIndex].itemFormat === "TRUE_FALSE" ? (
-                  ["True", "False"].map((opt, idx) => {
-                    const selected = baselineAnswers[bIndex] === idx;
-                    return (
-                      <button
-                        key={idx}
-                        onClick={() => setBaselineAnswers({ ...baselineAnswers, [bIndex]: idx })}
-                        className={`flex items-center gap-4 text-left p-4 rounded-[3px] cursor-pointer border transition-colors ${
+                {(BASELINE_SLOTS[bIndex].itemFormat === "TRUE_FALSE"
+                  ? ["True", "False"]
+                  : BASELINE_SLOTS[bIndex].itemFormat === "THREE_POINT_LIKERT"
+                  ? ["Agree", "Neutral", "Disagree"]
+                  : ["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]
+                ).map((opt, idx) => {
+                  const selected = baselineAnswers[bIndex] === idx;
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => setBaselineAnswers({ ...baselineAnswers, [bIndex]: idx })}
+                      className={`flex items-center gap-4 text-left p-4 rounded-[3px] cursor-pointer border transition-colors ${
+                        selected
+                          ? "bg-[#1B73391f] border-[#1B7339] text-white"
+                          : "bg-transparent border-[#ffffff1a] text-[#cdd2ce] hover:border-white"
+                      }`}
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-[3px] flex items-center justify-center font-heading font-bold text-[13px] border ${
                           selected
-                            ? "bg-[#1B73391f] border-[#1B7339] text-white"
-                            : "bg-transparent border-[#ffffff1a] text-[#cdd2ce] hover:border-white"
+                            ? "bg-[#1B7339] border-[#1B7339] text-white"
+                            : "bg-[#0d1210] border-[#ffffff26] text-[#8a908c]"
                         }`}
                       >
-                        <span
-                          className={`w-6 h-6 rounded-[3px] flex items-center justify-center font-heading font-bold text-[13px] border ${
-                            selected
-                              ? "bg-[#1B7339] border-[#1B7339] text-white"
-                              : "bg-[#0d1210] border-[#ffffff26] text-[#8a908c]"
-                          }`}
-                        >
-                          {idx === 0 ? "T" : "F"}
-                        </span>
-                        <span className="text-[15px] font-medium">{opt}</span>
-                      </button>
-                    );
-                  })
-                ) : (
-                  ["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"].map((opt, idx) => {
-                    const selected = baselineAnswers[bIndex] === idx;
-                    return (
-                      <button
-                        key={idx}
-                        onClick={() => setBaselineAnswers({ ...baselineAnswers, [bIndex]: idx })}
-                        className={`flex items-center gap-4 text-left p-4 rounded-[3px] cursor-pointer border transition-colors ${
-                          selected
-                            ? "bg-[#1B73391f] border-[#1B7339] text-white"
-                            : "bg-transparent border-[#ffffff1a] text-[#cdd2ce] hover:border-white"
-                        }`}
-                      >
-                        <span
-                          className={`w-6 h-6 rounded-[3px] flex items-center justify-center font-heading font-bold text-[13px] border ${
-                            selected
-                              ? "bg-[#1B7339] border-[#1B7339] text-white"
-                              : "bg-[#0d1210] border-[#ffffff26] text-[#8a908c]"
-                          }`}
-                        >
-                          {idx + 1}
-                        </span>
-                        <span className="text-[15px] font-medium">{opt}</span>
-                      </button>
-                    );
-                  })
-                )}
+                        {BASELINE_SLOTS[bIndex].itemFormat === "TRUE_FALSE"
+                          ? idx === 0 ? "T" : "F"
+                          : idx + 1}
+                      </span>
+                      <span className="text-[15px] font-medium">{opt}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
