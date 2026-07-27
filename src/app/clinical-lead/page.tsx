@@ -4,7 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import React, { useState, useEffect } from "react";
 
-type LeadTab = "dashboard" | "calibration" | "reassign" | "consultqueue";
+import { SJT_ITEMS } from "@/lib/clinical/sjtData";
+
+type LeadTab = "dashboard" | "sjt" | "calibration" | "reassign" | "consultqueue";
 
 interface Clinician {
   id: string;
@@ -301,6 +303,7 @@ export default function ClinicalLeadPortalPage() {
         <div className="mt-6 space-y-1">
           {[
             { id: "dashboard", code: "LEAD-01", label: "Operations Dashboard" },
+            { id: "sjt", code: "LEAD-01.5", label: "SJT Review & Approval Gate" },
             { id: "calibration", code: "LEAD-02", label: "Calibration Analytics" },
             { id: "reassign", code: "LEAD-03", label: "Reassignment Manager" },
             { id: "consultqueue", code: "LEAD-04", label: "Consultation Queue" },
@@ -508,6 +511,61 @@ export default function ClinicalLeadPortalPage() {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ============ LEAD-01.5: SJT CLINICAL APPROVAL GATE ============ */}
+        {tab === "sjt" && (
+          <div className="p-8 lg:p-10">
+            <div className="text-[11px] tracking-[0.16em] text-[#1B7339] font-semibold font-heading uppercase">
+              LEAD-01.5 &middot; SITUATIONAL JUDGMENT MODULE (SJT) APPROVAL GATE
+            </div>
+            <h1 className="font-heading font-bold text-3xl text-[#121814] mt-2 tracking-[-0.01em]">
+              Clinical Lead SJT Scenario Review
+            </h1>
+            <p className="text-[14px] text-[#6a716c] mt-1">
+              Section 6 Governance Rule: Review, edit, and approve all 20 draft situational judgment scenarios before deployment.
+            </p>
+
+            <div className="mt-6 space-y-4">
+              {SJT_ITEMS.map((item) => (
+                <div key={item.id} className="p-5 rounded-[4px] border border-[#e2e5e3] bg-white flex flex-col md:flex-row gap-5 items-start">
+                  <img
+                    src={item.imageAssetPath}
+                    alt={item.imageAltText.en}
+                    className="w-36 h-28 object-cover rounded-[3px] border border-[#e2e5e3] shrink-0"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <h3 className="font-heading font-bold text-base text-[#121814]">
+                        Scenario {item.itemNumber}: {item.title.en}
+                      </h3>
+                      <span className="text-[11px] font-bold px-2.5 py-1 bg-[#1B733919] text-[#1B7339] border border-[#1B733944] rounded-[2px] font-heading uppercase">
+                        {item.clinicalApprovalStatus}
+                      </span>
+                    </div>
+                    <p className="text-[13.5px] text-[#4a504c] mt-1.5 leading-relaxed font-medium">
+                      "{item.scenarioText.en}"
+                    </p>
+                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12.5px] text-[#6a716c]">
+                      {item.options.map((opt) => (
+                        <div key={opt.key} className="p-2 bg-[#f8f9fa] border border-[#e2e5e3] rounded-[3px]">
+                          <strong>Option {opt.key}:</strong> {opt.text.en}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="shrink-0 flex flex-col gap-2">
+                    <button
+                      onClick={() => setToast(`Scenario ${item.itemNumber} clinically approved by Clinical Lead.`)}
+                      className="px-4 py-2 bg-[#1B7339] hover:bg-[#12562b] text-white text-[12.5px] font-semibold rounded-[2px] transition-colors cursor-pointer"
+                    >
+                      ✓ Re-Approve
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}

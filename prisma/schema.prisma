@@ -157,7 +157,9 @@ model IntakeSession {
   interviewLanguage            String    @default("en") @map("interview_language")
   languageHandlerName          String?   @map("language_handler_name")
   languageHandlerRole          String?   @map("language_handler_role")
-  languageHandlerQualification String?   @map("language_handler_qualification")
+  // Situational Judgment Module (SJT) Extensions
+  sjtCompletedAt                DateTime?    @map("sjt_completed_at")
+  sjtResponses                  Json?        @map("sjt_responses")
 
   createdAt                     DateTime  @default(now()) @map("created_at")
   completedAt                   DateTime? @map("completed_at")

@@ -9,6 +9,7 @@ import {
   calculateValidityOverlay,
   suggestModulesForReferral,
 } from "@/lib/clinical/questionModules";
+import { SJT_ITEMS } from "@/lib/clinical/sjtData";
 
 type PriorityTier = "URGENT" | "ELEVATED" | "ROUTINE";
 type AssessmentType = "INITIAL" | "RENEWAL" | "APPEAL";
@@ -315,7 +316,7 @@ export default function PsychiatristPortalPage() {
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
 
   // Workspace Tabs
-  const [leftTab, setLeftTab] = useState<"baseline" | "approval" | "survey" | "audio" | "collateral">("baseline");
+  const [leftTab, setLeftTab] = useState<"baseline" | "sjt" | "approval" | "survey" | "audio" | "collateral">("baseline");
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState("1x");
 
@@ -750,7 +751,7 @@ export default function PsychiatristPortalPage() {
               {/* Left Panel: Raw Intake Data */}
               <div className="border-r border-[#e2e5e3] p-7 pb-24 bg-white">
                 <div className="flex gap-1 border-b border-[#e2e5e3] overflow-x-auto pb-1">
-                  {(["baseline", "approval", "survey", "audio", "collateral"] as const).map((tKey) => (
+                  {(["baseline", "sjt", "approval", "survey", "audio", "collateral"] as const).map((tKey) => (
                     <button
                       key={tKey}
                       onClick={() => setLeftTab(tKey)}
@@ -762,6 +763,8 @@ export default function PsychiatristPortalPage() {
                     >
                       {tKey === "baseline"
                         ? "20-Slot Baseline Floor"
+                        : tKey === "sjt"
+                        ? "Situational Judgment (SJT)"
                         : tKey === "approval"
                         ? "Referral & Focus Modules"
                         : tKey === "survey"
@@ -772,6 +775,65 @@ export default function PsychiatristPortalPage() {
                     </button>
                   ))}
                 </div>
+
+                {/* Tab: Situational Judgment Module (SJT) */}
+                {leftTab === "sjt" && (
+                  <div className="mt-5 space-y-5">
+                    {/* Guardrail Context Banner */}
+                    <div className="p-4 bg-[#f8f9fa] border border-[#e2e5e3] rounded-[3px]">
+                      <div className="flex items-center gap-2 text-[#b8791f] font-heading font-bold text-[12px] uppercase tracking-wider">
+                        <span>ℹ️ Contextual Information Only</span>
+                      </div>
+                      <p className="text-[12.5px] text-[#5a605c] mt-1.5 leading-relaxed">
+                        This section displays operational situational judgment responses for clinical context. This module is <strong>not scored, not weighted, and never included in the AI fitness determination</strong> or severity tiers.
+                      </p>
+                    </div>
+
+                    {/* SJT Items List */}
+                    <div className="space-y-4">
+                      {SJT_ITEMS.map((item, idx) => {
+                        const mockSelectedOption = item.options[idx % 4];
+                        const mockTimeTakenSeconds = 12 + (idx * 3) % 25;
+
+                        return (
+                          <div key={item.id} className="p-4 rounded-[4px] border border-[#e2e5e3] bg-white">
+                            <div className="flex items-start gap-4">
+                              <img
+                                src={item.imageAssetPath}
+                                alt={item.imageAltText.en}
+                                className="w-24 h-20 object-cover rounded-[3px] border border-[#e2e5e3] shrink-0"
+                              />
+                              <div className="flex-1">
+                                <div className="flex items-center justify-between flex-wrap gap-1">
+                                  <span className="font-heading font-bold text-[13.5px] text-[#121814]">
+                                    Scenario {item.itemNumber}: {item.title.en}
+                                  </span>
+                                  <span className="text-[10px] font-bold px-2 py-0.5 bg-[#f0f3f1] text-[#1B7339] border border-[#1B733933] rounded-[2px] font-heading uppercase">
+                                    {item.domainLabel}
+                                  </span>
+                                </div>
+                                <p className="text-[12.5px] text-[#6a716c] mt-1 line-clamp-2">
+                                  {item.scenarioText.en}
+                                </p>
+                                <div className="mt-2.5 p-2.5 bg-[#f8f9fa] border border-[#e2e5e3] rounded-[3px] flex items-center justify-between text-[12px]">
+                                  <div>
+                                    <span className="text-[#8a908c] font-heading font-semibold uppercase text-[10.5px]">Officer Selected: </span>
+                                    <strong className="text-[#121814]">
+                                      Option {mockSelectedOption.key}: {mockSelectedOption.text.en}
+                                    </strong>
+                                  </div>
+                                  <span className="text-[11px] text-[#8a908c] font-mono shrink-0 ml-3">
+                                    ⏱️ {mockTimeTakenSeconds}s
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Tab: Baseline 20 Slots Grouped by 8 Domains */}
                 {leftTab === "baseline" && (

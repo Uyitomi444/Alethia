@@ -11,6 +11,7 @@ import {
   getAvailableLanguagesForSession,
   calculateValidityOverlay,
 } from "@/lib/clinical/questionModules";
+import { SJT_ITEMS, SjtOptionKey } from "@/lib/clinical/sjtData";
 
 type StepKey =
   | "PIN"
@@ -18,6 +19,7 @@ type StepKey =
   | "LANG"
   | "CONSENT"
   | "BASELINE"
+  | "SJT"
   | "SURVEY"
   | "VOICE"
   | "SYNC"
@@ -30,6 +32,7 @@ const STEPS: { key: StepKey; label: string }[] = [
   { key: "LANG", label: "OFF-03 LANG" },
   { key: "CONSENT", label: "OFF-04 CONSENT" },
   { key: "BASELINE", label: "OFF-05 BASELINE (20 SLOTS)" },
+  { key: "SJT", label: "OFF-05.5 SJT (20 SCENARIOS)" },
   { key: "SURVEY", label: "OFF-06 FOCUS MODULES" },
   { key: "VOICE", label: "OFF-07 VOICE" },
   { key: "SYNC", label: "OFF-08 SYNC" },
@@ -100,6 +103,12 @@ function StationContent() {
   const [baselineAnswers, setBaselineAnswers] = useState<Record<number, number>>({});
   const [baselineCompleted, setBaselineCompleted] = useState(false);
   const [scopeNarrowingError, setScopeNarrowingError] = useState(false);
+
+  // OFF-05.5 Situational Judgment Module (SJT) State
+  const [sjtIndex, setSjtIndex] = useState(0);
+  const [sjtAnswers, setSjtAnswers] = useState<Record<number, { optionKey: SjtOptionKey; timeTakenSeconds: number }>>({});
+  const [sjtStartTime, setSjtStartTime] = useState<number>(Date.now());
+  const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
 
   // OFF-05 Focus Module Survey State
   const [qIndex, setQIndex] = useState(0);
@@ -758,7 +767,8 @@ function StationContent() {
                   onClick={() => {
                     if (Object.keys(baselineAnswers).length >= 20) {
                       setBaselineCompleted(true);
-                      setScreen("SURVEY");
+                      setScreen("SJT");
+                      setSjtStartTime(Date.now());
                     }
                   }}
                   disabled={Object.keys(baselineAnswers).length < 20}
@@ -768,7 +778,174 @@ function StationContent() {
                       : "bg-[#ffffff1a] text-[#8a908c] cursor-not-allowed"
                   }`}
                 >
-                  Complete Baseline &amp; Proceed to Focus Modules &rarr;
+                  Complete Baseline &amp; Proceed to Situational Judgment (SJT) &rarr;
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ============ OFF-05.5: SITUATIONAL JUDGMENT MODULE (SJT) ============ */}
+        {screen === "SJT" && (
+          <div className="max-w-[860px] mx-auto px-6 py-10 lg:py-12">
+            {/* Image Enlarge Modal */}
+            {enlargedImage && (
+              <div
+                className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out"
+                onClick={() => setEnlargedImage(null)}
+              >
+                <div className="relative max-w-4xl w-full max-h-[90vh]">
+                  <img
+                    src={enlargedImage}
+                    alt="Enlarged Scenario View"
+                    className="w-full h-auto max-h-[85vh] object-contain rounded-[4px] border border-[#ffffff33]"
+                  />
+                  <div className="text-center text-[12px] text-[#8a908c] mt-3 font-heading">
+                    Tap anywhere to close high-resolution image view
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Header & Progress */}
+            <div className="flex items-center justify-between flex-wrap gap-2 text-[12px] text-[#8a908c]">
+              <span className="font-heading font-semibold tracking-[0.06em] text-[#5fd18a] uppercase">
+                {SJT_ITEMS[sjtIndex].domainLabel}
+              </span>
+              <span>Scenario {sjtIndex + 1} of 20</span>
+            </div>
+
+            <div className="flex items-center gap-3 mt-3">
+              <div className="flex-1 h-1.5 bg-[#ffffff14] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#5fd18a] transition-all duration-300"
+                  style={{ width: `${((sjtIndex + 1) / 20) * 100}%` }}
+                />
+              </div>
+              <span className="font-heading font-semibold text-[13px] text-[#cdd2ce]">
+                SCENARIO {sjtIndex + 1} / 20
+              </span>
+            </div>
+
+            {/* Scenario Card */}
+            <div className="bg-[#121814] border border-[#ffffff1a] rounded-[4px] p-6 sm:p-8 mt-6">
+              <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
+                <div className="text-[11px] tracking-[0.14em] text-[#8a908c] font-heading uppercase">
+                  SJT ITEM #{SJT_ITEMS[sjtIndex].itemNumber} &middot; {SJT_ITEMS[sjtIndex].domainTag}
+                </div>
+                <span className="text-[10.5px] px-2.5 py-1 bg-[#1B73391f] border border-[#1B733955] text-[#5fd18a] rounded-[2px] font-semibold font-heading uppercase">
+                  Language: {SUPPORTED_LANGUAGES.find((l) => l.code === selectedLang)?.nativeName || "English"}
+                </span>
+              </div>
+
+              {/* Scenario Image Display */}
+              <div className="relative group rounded-[4px] overflow-hidden border border-[#ffffff1f] bg-black">
+                <img
+                  src={SJT_ITEMS[sjtIndex].imageAssetPath}
+                  alt={SJT_ITEMS[sjtIndex].imageAltText[selectedLang] || SJT_ITEMS[sjtIndex].imageAltText.en}
+                  className="w-full h-56 sm:h-72 object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+                />
+                <button
+                  onClick={() => setEnlargedImage(SJT_ITEMS[sjtIndex].imageAssetPath)}
+                  className="absolute bottom-3 right-3 bg-[#0d1210ee] hover:bg-[#1B7339] border border-[#ffffff33] text-white px-3 py-1.5 rounded-[2px] text-[12px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <span>🔍 Tap to Enlarge</span>
+                </button>
+              </div>
+
+              {/* Scenario Text */}
+              <div className="font-heading font-bold text-lg sm:text-xl leading-relaxed mt-6 text-white">
+                {SJT_ITEMS[sjtIndex].title[selectedLang] || SJT_ITEMS[sjtIndex].title.en}
+              </div>
+              <p className="text-[15px] sm:text-[16px] text-[#cdd2ce] mt-2 leading-relaxed">
+                {SJT_ITEMS[sjtIndex].scenarioText[selectedLang] || SJT_ITEMS[sjtIndex].scenarioText.en}
+              </p>
+
+              {/* 4 Options A, B, C, D */}
+              <div className="flex flex-col gap-3 mt-6">
+                {SJT_ITEMS[sjtIndex].options.map((opt) => {
+                  const isSelected = sjtAnswers[sjtIndex]?.optionKey === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      onClick={() => {
+                        const elapsed = Math.max(1, Math.round((Date.now() - sjtStartTime) / 1000));
+                        setSjtAnswers({
+                          ...sjtAnswers,
+                          [sjtIndex]: { optionKey: opt.key, timeTakenSeconds: elapsed },
+                        });
+                      }}
+                      className={`flex items-start gap-4 text-left p-4.5 rounded-[3px] cursor-pointer border transition-colors ${
+                        isSelected
+                          ? "bg-[#1B73391f] border-[#1B7339] text-white"
+                          : "bg-[#0d1210] border-[#ffffff1a] text-[#cdd2ce] hover:border-white"
+                      }`}
+                    >
+                      <span
+                        className={`w-7 h-7 shrink-0 rounded-[3px] flex items-center justify-center font-heading font-bold text-[14px] border ${
+                          isSelected
+                            ? "bg-[#1B7339] border-[#1B7339] text-white"
+                            : "bg-[#121814] border-[#ffffff26] text-[#8a908c]"
+                        }`}
+                      >
+                        {opt.key}
+                      </span>
+                      <span className="text-[14.5px] sm:text-[15px] font-medium leading-relaxed mt-0.5">
+                        {opt.text[selectedLang] || opt.text.en}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* SJT Back / Next Navigation */}
+            <div className="flex justify-between items-center mt-6">
+              <button
+                onClick={() => {
+                  setSjtIndex(Math.max(0, sjtIndex - 1));
+                  setSjtStartTime(Date.now());
+                }}
+                disabled={sjtIndex === 0}
+                className={`px-5 py-3 border border-[#ffffff26] rounded-[2px] text-[14px] font-semibold ${
+                  sjtIndex === 0 ? "opacity-30 cursor-not-allowed text-[#8a908c]" : "text-white cursor-pointer hover:bg-white/5"
+                }`}
+              >
+                &larr; Previous Scenario
+              </button>
+
+              {sjtIndex < 19 ? (
+                <button
+                  onClick={() => {
+                    if (sjtAnswers[sjtIndex] !== undefined) {
+                      setSjtIndex(sjtIndex + 1);
+                      setSjtStartTime(Date.now());
+                    }
+                  }}
+                  disabled={sjtAnswers[sjtIndex] === undefined}
+                  className={`px-7 py-3 rounded-[2px] font-semibold text-[14px] transition-colors ${
+                    sjtAnswers[sjtIndex] !== undefined
+                      ? "bg-[#1B7339] text-white cursor-pointer hover:bg-[#12562b]"
+                      : "bg-[#ffffff1a] text-[#8a908c] cursor-not-allowed"
+                  }`}
+                >
+                  Next Scenario &rarr;
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    if (Object.keys(sjtAnswers).length >= 20) {
+                      setScreen("SURVEY");
+                    }
+                  }}
+                  disabled={Object.keys(sjtAnswers).length < 20}
+                  className={`px-7 py-3 rounded-[2px] font-semibold text-[14px] transition-colors ${
+                    Object.keys(sjtAnswers).length >= 20
+                      ? "bg-[#1B7339] text-white cursor-pointer hover:bg-[#12562b]"
+                      : "bg-[#ffffff1a] text-[#8a908c] cursor-not-allowed"
+                  }`}
+                >
+                  Complete SJT Module &amp; Proceed to Focus Modules &rarr;
                 </button>
               )}
             </div>
