@@ -184,7 +184,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     },
   },
 
-  // Slots 4-6 — Impulse control and attention to safety (Track-Variant Candidate)
+  // Slots 4-6 — Impulse control and attention to safety (Track-Variant: FIELD & DESK)
   {
     slotNumber: 4,
     domainTag: "IMPULSE_CONTROL",
@@ -198,6 +198,30 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
       yo: { languageCode: "yo", text: "Àwọn ìgbà wà lẹ́nu iṣẹ́ tí mo gbé ìgbésẹ̀ kánkán ju bó ṣe tọ́ lọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ha: { languageCode: "ha", text: "Akwai lokuta a wajen aiki da na dauki mataki cikin sauri fiye da yadda na yi niyya.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ig: { languageCode: "ig", text: "Nwere oge n'ọrụ m megharịrị anya mee ihe ọsọ ọsọ karịa ka m chọrọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+    },
+    trackVariants: {
+      FIELD: {
+        track: "FIELD",
+        itemContent: "There have been recent moments on duty when I acted faster than I intended to.",
+        variants: {
+          en: { languageCode: "en", text: "There have been recent moments on duty when I acted faster than I intended to.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "E get times for duty recently wey I act sharp pass as I plan.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Àwọn ìgbà wà lẹ́nu iṣẹ́ tí mo gbé ìgbésẹ̀ kánkán ju bó ṣe tọ́ lọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "Akwai lokuta a wajen aiki da na dauki mataki cikin sauri fiye da yadda na yi niyya.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "Nwere oge n'ọrụ m megharịrị anya mee ihe ọsọ ọsọ karịa ka m chọrọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
+      DESK: {
+        track: "DESK",
+        itemContent: "Recently there have been moments in custody or at the desk where I responded more sharply than the situation called for.",
+        variants: {
+          en: { languageCode: "en", text: "Recently there have been moments in custody or at the desk where I responded more sharply than the situation called for.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "Recently e get times for custody or desk wey I answer sharp pass as matter ask.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Lẹ́nu àìpẹ́ yìí, àwọn ìgbà wà ní àtìmọ́lé tàbí lẹ́nu iṣẹ́ tí mo fèsì le ju bó ṣe tọ́ lọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "Kwanan nan akwai lokuta a tsare ko a kan teburin aiki da na amsa da tsanani fiye da yadda yanayin yake bukata.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "N'oge na-adịbeghị anya n'ụlọ mkpọrọ ma ọ bụ tebụl ọrụ, m zara okwu siri ike karịa ka ihe merenụ chọrọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
     },
   },
   {
@@ -214,6 +238,30 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
       ha: { languageCode: "ha", text: "Koyaushe ina bin hanyoyin tsaro ko da sun jinkirta aiki.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ig: { languageCode: "ig", text: "M na-eso usoro nchekwa mgbe niile ọbụna mgbe ọ na-egbu oge.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
     },
+    trackVariants: {
+      FIELD: {
+        track: "FIELD",
+        itemContent: "I consistently follow safety procedures even when they slow things down.",
+        variants: {
+          en: { languageCode: "en", text: "I consistently follow safety procedures even when they slow things down.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "I dey always follow safety rules even if e make work slow.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Mo máa ń tẹle àwọn ìlànà ààbò kódà bí ó tìlẹ̀ jẹ́ pé ó ń rọ́ iṣẹ́ sẹ́yìn.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "Koyaushe ina bin hanyoyin tsaro ko da sun jinkirta aiki.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "M na-eso usoro nchekwa mgbe niile ọbụna mgbe ọ na-egbu oge.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
+      DESK: {
+        track: "DESK",
+        itemContent: "I follow custody and records procedures fully even when the shift is short-staffed and it would be faster not to.",
+        variants: {
+          en: { languageCode: "en", text: "I follow custody and records procedures fully even when the shift is short-staffed and it would be faster not to.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "I dey follow custody and record rules full even when people no reach for shift and shortcut dey faster.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Mo máa ń tẹ̀lé àwọn ìlànà àtìmọ́lé àti àkọsílẹ̀ lẹ́kùnrẹ́rẹ́ kódà bí àwọn oṣìṣẹ́ kò bá tó láti ṣe iṣẹ́ yára.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "Ina bin tsarin tsarewa da rike takardu sosai ko da babu isassun ma'aikata a shift sannan ya fi sauri a keta doka.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "M na-eso usoro njide na akwụkwọ nke ọma ọbụna mgbe ndị starfụ na-ezughị n'ọrụ ma ọ ga-adị ngwa ngwa ịghara ime ya.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
+    },
   },
   {
     slotNumber: 6,
@@ -229,9 +277,33 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
       ha: { languageCode: "ha", text: "A cikin 'yan watannin da suka gabata, na sami da wuya in rike kaina.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ig: { languageCode: "ig", text: "M'ọnwa ole na ole gara aga, ọ na-adị m mgbagwoju anya ijide onwe m.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
     },
+    trackVariants: {
+      FIELD: {
+        track: "FIELD",
+        itemContent: "In the past few months, I have found it harder to hold back a reaction than I once did.",
+        variants: {
+          en: { languageCode: "en", text: "In the past few months, I have found it harder to hold back a reaction than I once did.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "For past few months e dey hard me to hold myself pass before.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Ní àwọn oṣù díẹ̀ sẹ́yìn, ó ti ṣòro fún mi lati mu ara mi ró.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "A cikin 'yan watannin da suka gabata, na sami da wuya in rike kaina.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "M'ọnwa ole na ole gara aga, ọ na-adị m mgbagwoju anya ijide onwe m.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
+      DESK: {
+        track: "DESK",
+        itemContent: "In the past few months I have found it harder to hold back a reaction to someone in my custody than I once did.",
+        variants: {
+          en: { languageCode: "en", text: "In the past few months I have found it harder to hold back a reaction to someone in my custody than I once did.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "For past few months e dey hard me to hold my temper for person wey dey my custody pass before.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Ní àwọn oṣù díẹ̀ sẹ́yìn, ó ti ṣòro fún mi láti dánu duro sí ẹni tí ó wà nínú àtìmọ́lé mi.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "A cikin watanni da suka gabata na sami da wuya in hana kaina amsawa ga mutumin da ke tsare a hannuna.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "N'ọnwa ole na ole gara aga ọ na-adị m mgbagwoju anya ijide onwe m n'ebe onye nọ n'aka m nọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
+    },
   },
 
-  // Slots 7-8 — Anger management and aggression patterns (Track-Variant Candidate)
+  // Slots 7-8 — Anger management and aggression patterns (Track-Variant: FIELD & DESK)
   {
     slotNumber: 7,
     domainTag: "ANGER_AGGRESSION",
@@ -245,6 +317,30 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
       yo: { languageCode: "yo", text: "Ní oṣù mẹ́fà sẹ́yìn, ẹnìkan tí ó sunmọ́ mi ti sọ̀rọ̀ nípa ìbínú mi.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ha: { languageCode: "ha", text: "A cikin watanni shida da suka gabata, wani na kusa da ni ya yi magana a kan fushina.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ig: { languageCode: "ig", text: "N'ọnwa isii gara aga, onye dọrọ m mma n'akụkụ kwuru gbasara iwe m.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+    },
+    trackVariants: {
+      FIELD: {
+        track: "FIELD",
+        itemContent: "In the last six months, someone close to me has commented on my temper.",
+        variants: {
+          en: { languageCode: "en", text: "In the last six months, someone close to me has commented on my temper.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "For last 6 months person close to me don talk about my temper.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Ní oṣù mẹ́fà sẹ́yìn, ẹnìkan tí ó sunmọ́ mi ti sọ̀rọ̀ nípa ìbínú mi.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "A cikin watanni shida da suka gabata, wani na kusa da ni ya yi magana a kan fushina.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "N'ọnwa isii gara aga, onye dọrọ m mma n'akụkụ kwuru gbasara iwe m.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
+      DESK: {
+        track: "DESK",
+        itemContent: "In the last six months, sustained verbal abuse from someone in custody has affected me more than it used to.",
+        variants: {
+          en: { languageCode: "en", text: "In the last six months, sustained verbal abuse from someone in custody has affected me more than it used to.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "For last 6 months continuous insult from person inside custody don affect me pass before.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Ní oṣù mẹ́fà sẹ́yìn, ẹ̀gàn àti ọ̀rọ̀ búburú láti ọ̀dọ̀ ẹni tí ó wà nínú àtìmọ́lé ti ń yọ mí lẹ́nu ju tó ṣe máa ń rí.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "A cikin watanni shida da suka gabata, zafafan kalamai daga mutumin da ke tsare sun shafeni fiye da yadda ake a baya.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "N'ọnwa isii gara aga, nkwupụta okwu ọjọọ sitere na aka onye nọ n'ụlọ mkpọrọ emetụta m karịa ka ọ na-adị mbụ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
     },
   },
   {
@@ -261,9 +357,33 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
       ha: { languageCode: "ha", text: "Akwai yanayi a wajen aiki da nakan ji fushina yana hauhawa da sauri.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ig: { languageCode: "ig", text: "Enwere oge n'ọrụ m na-adị m ka iwe m na-arị elu ọsọ ọsọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
     },
+    trackVariants: {
+      FIELD: {
+        track: "FIELD",
+        itemContent: "There are situations at work where I feel my anger builds faster than the situation warrants.",
+        variants: {
+          en: { languageCode: "en", text: "There are situations at work where I feel my anger builds faster than the situation warrants.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "Some situations dey for work wey make my body hot quick pass as e suppose be.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Àwọn ìgbà wà lẹ́nu iṣẹ́ tí ìbínú mi máa ń yára gbé lérí ju bó ṣe tọ́ lọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "Akwai yanayi a wajen aiki da nakan ji fushina yana hauhawa da sauri.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "Enwere oge n'ọrụ m na-adị m ka iwe m na-arị elu ọsọ ọsọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
+      DESK: {
+        track: "DESK",
+        itemContent: "There are situations at the desk where I feel my frustration builds faster than the situation warrants.",
+        variants: {
+          en: { languageCode: "en", text: "There are situations at the desk where I feel my frustration builds faster than the situation warrants.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "Some situations dey for desk wey make my mind hot quick pass as e suppose be.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Àwọn ìgbà wà lẹ́nu iṣẹ́ desk tí àìní sùúrù mi máa ń yára gbé lérí ju bó ṣe tọ́ lọ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "Akwai yanayi a kan teburin aiki da nakan ji bacin raina yana hauhawa da sauri fiye da yadda ake bukata.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "Enwere oge n'ọrụ desk m na-adị m ka iwe m na-arị elu ọsọ ọsọ karịa ka o si kwesị.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
+    },
   },
 
-  // Slots 9-10 — Decision-making and judgment under pressure (Track-Variant Candidate)
+  // Slots 9-10 — Decision-making and judgment under pressure (Track-Variant: FIELD & DESK)
   {
     slotNumber: 9,
     domainTag: "JUDGMENT_PRESSURE",
@@ -277,6 +397,30 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
       yo: { languageCode: "yo", text: "Nígbà tí alábòójútó kò bá pé, ó rọrùn fún mi lati dánuduro pẹ́ títí kí n tó gbé ìgbésẹ̀.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ha: { languageCode: "ha", text: "Lokacin da bayani bai cika ba, ina jin dadin dakatawa kafin in dauki mataki.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ig: { languageCode: "ig", text: "Mgbe ozi na-ezughị ezu, ọ na-adị m mma ichere tupu m mee ihe.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+    },
+    trackVariants: {
+      FIELD: {
+        track: "FIELD",
+        itemContent: "When information is incomplete, I am comfortable pausing before I act.",
+        variants: {
+          en: { languageCode: "en", text: "When information is incomplete, I am comfortable pausing before I act.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "When info never complete, I dey okay to hold on small before I move.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Nígbà tí alábòójútó kò bá pé, ó rọrùn fún mi lati dánuduro pẹ́ títí kí n tó gbé ìgbésẹ̀.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "Lokacin da bayani bai cika ba, ina jin dadin dakatawa kafin in dauki mataki.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "Mgbe ozi na-ezughị ezu, ọ na-adị m mma ichere tupu m mee ihe.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
+      DESK: {
+        track: "DESK",
+        itemContent: "When several demands arrive at once, I am able to prioritise clearly rather than react to whichever is loudest.",
+        variants: {
+          en: { languageCode: "en", text: "When several demands arrive at once, I am able to prioritise clearly rather than react to whichever is loudest.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "When many problem come at once, I fit arrange work well pass to run jump on the one wey loud pass.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Nígbà tí àwọn iṣẹ́ púpọ̀ bá dé lẹ́kan náà, mo le ṣe àtòjọ àwọn nǹkan pàtàkì tààrà karàkára nípò láti fèsì sí èyí tí ó kígbe jù.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "Lokacin da bukatuta da yawa suka zo a lokaci guda, ina iya sa muhimmanci a fili maimakon amsa wanda ya fi kara.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "Mgbe ihe gbara gburugburu bịara n'otu oge, m nwere ike ịhazi ihe kacha mkpa karịa ịza onye kachasị elu olu.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
     },
   },
   {
@@ -292,6 +436,30 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
       yo: { languageCode: "yo", text: "Lẹ́nu àìpẹ́ yìí, mo máa ń ṣiyèméjì nípa àwọn ákànṣe ìgbésẹ̀ tí mo gbé lẹ́nu iṣẹ́.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ha: { languageCode: "ha", text: "Kwanan nan ina yawan kokwanto a kan shawarwarin da na yanke a wajen aiki.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
       ig: { languageCode: "ig", text: "N'oge na-adịbeghị anya, m na-enwe obi abụọ gbasara mkpebi m meere n'ọrụ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+    },
+    trackVariants: {
+      FIELD: {
+        track: "FIELD",
+        itemContent: "Recently I have second-guessed decisions I made on duty more than usual.",
+        variants: {
+          en: { languageCode: "en", text: "Recently I have second-guessed decisions I made on duty more than usual.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "Recently I dey doubt decisions wey I make for duty pass normal.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Lẹ́nu àìpẹ́ yìí, mo máa ń ṣiyèméjì nípa àwọn ákànṣe ìgbésẹ̀ tí mo gbé lẹ́nu iṣẹ́.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "Kwanan nan ina yawan kokwanto a kan shawarwarin da na yanke a wajen aiki.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "N'oge na-adịbeghị anya, m na-enwe obi abụọ gbasara mkpebi m meere n'ọrụ.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
+      DESK: {
+        track: "DESK",
+        itemContent: "Recently I have second-guessed decisions I made at the desk more than usual.",
+        variants: {
+          en: { languageCode: "en", text: "Recently I have second-guessed decisions I made at the desk more than usual.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          pcm: { languageCode: "pcm", text: "Recently I dey doubt decisions wey I make for desk duty pass normal.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          yo: { languageCode: "yo", text: "Lẹ́nu àìpẹ́ yìí, mo máa ń ṣiyèméjì nípa àwọn ìgbésẹ̀ tí mo gbé lẹ́nu iṣẹ́ desk.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ha: { languageCode: "ha", text: "Kwanan nan ina yawan kokwanto a kan shawarwarin da na yanke a kan teburin aiki fiye da yadda aka saba.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+          ig: { languageCode: "ig", text: "N'oge na-adịbeghị anya, m na-enwe obi abụọ gbasara mkpebi m meere n'ọrụ desk.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
+        },
+      },
     },
   },
 

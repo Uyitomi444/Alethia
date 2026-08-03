@@ -12,7 +12,7 @@ import {
   getAvailableLanguagesForSession,
   calculateValidityOverlay,
 } from "@/lib/clinical/questionModules";
-import { SJT_ITEMS, SJT_SET_B_ITEMS, SjtOptionKey } from "@/lib/clinical/sjtData";
+import { SJT_ITEMS, SJT_SET_B_ITEMS, SJT_DESK_ITEMS, SjtOptionKey } from "@/lib/clinical/sjtData";
 
 type StepKey =
   | "PIN"
@@ -120,15 +120,23 @@ function StationContent() {
   const [scopeNarrowingError, setScopeNarrowingError] = useState(false);
 
   // OFF-05.5 Situational Judgment Module (SJT) State
-  const [sjtSet, setSjtSet] = useState<"SET_A" | "SET_B">("SET_A");
+  const [sjtSet, setSjtSet] = useState<"SET_A" | "SET_B" | "SET_D">("SET_A");
   const [sjtIndex, setSjtIndex] = useState(0);
   const [sjtAnswers, setSjtAnswers] = useState<Record<string, { optionKey: SjtOptionKey; timeTakenSeconds: number }>>({});
   const [sjtStartTime, setSjtStartTime] = useState<number>(Date.now());
   const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
 
-  const currentSjtItems = sjtSet === "SET_A" ? SJT_ITEMS : SJT_SET_B_ITEMS;
+  const activeSjtSet = assignmentTrack === "DESK" ? "SET_D" : sjtSet;
+  const currentSjtItems =
+    activeSjtSet === "SET_D"
+      ? SJT_DESK_ITEMS
+      : activeSjtSet === "SET_B"
+      ? SJT_SET_B_ITEMS
+      : SJT_ITEMS;
+
   const setACompleted = Array.from({ length: 20 }).every((_, i) => sjtAnswers[`SET_A_${i}`] !== undefined);
   const setBCompleted = Array.from({ length: 20 }).every((_, i) => sjtAnswers[`SET_B_${i}`] !== undefined);
+  const setDCompleted = Array.from({ length: 20 }).every((_, i) => sjtAnswers[`SET_D_${i}`] !== undefined);
 
   // OFF-05 Focus Module Survey State
   const [qIndex, setQIndex] = useState(0);

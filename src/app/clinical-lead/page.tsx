@@ -169,6 +169,9 @@ export default function ClinicalLeadPortalPage() {
   // Dashboard SLA filter state
   const [slaFilter, setSlaFilter] = useState<"u12" | "u24" | "o48" | null>(null);
 
+  // SJT Set Filter State
+  const [sjtSetFilter, setSjtSetFilter] = useState<string>("ALL");
+
   // Calibration Date Range & Override Log Modal State
   const [dateRange, setDateRange] = useState("30D");
   const [showOverrideLog, setShowOverrideLog] = useState(false);
@@ -525,11 +528,41 @@ export default function ClinicalLeadPortalPage() {
               Clinical Lead SJT Scenario Review
             </h1>
             <p className="text-[14px] text-[#6a716c] mt-1">
-              Section 6 Governance Rule: Review, edit, and approve all 20 draft situational judgment scenarios before deployment.
+              Section 6 Governance Rule: Review, edit, and approve all 60 draft situational judgment scenarios across Set A (Crisis), Set B (Routine), and Set D (Desk &amp; Custody).
             </p>
 
+            {/* SJT Set Filter Bar */}
+            <div className="mt-5 flex items-center gap-2 flex-wrap bg-white p-3 border border-[#e2e5e3] rounded-[4px]">
+              <span className="text-[11px] font-heading font-semibold text-[#8a908c] uppercase mr-2">
+                Filter Module Set:
+              </span>
+              {[
+                { id: "ALL", label: `ALL SCENARIOS (${ALL_SJT_ITEMS.length})` },
+                { id: "FIELD_A", label: "SET A: CRISIS JUDGMENT (20)" },
+                { id: "FIELD_B", label: "SET B: ROUTINE CONDUCT (20)" },
+                { id: "DESK_D", label: "SET D: CUSTODY & DESK (20)" },
+              ].map((sf) => (
+                <button
+                  key={sf.id}
+                  onClick={() => setSjtSetFilter(sf.id)}
+                  className={`px-3 py-1.5 rounded-[2px] text-[12px] font-heading font-semibold transition-colors cursor-pointer border ${
+                    sjtSetFilter === sf.id
+                      ? "bg-[#121814] text-white border-[#121814]"
+                      : "bg-white text-[#6a716c] border-[#c9cdca] hover:border-[#121814]"
+                  }`}
+                >
+                  {sf.label}
+                </button>
+              ))}
+            </div>
+
             <div className="mt-6 space-y-4">
-              {ALL_SJT_ITEMS.map((item) => (
+              {ALL_SJT_ITEMS.filter((item) => {
+                if (sjtSetFilter === "FIELD_A") return item.id.startsWith("SJT_0") || item.id.startsWith("SJT_1") || item.id.startsWith("SJT_2");
+                if (sjtSetFilter === "FIELD_B") return item.id.startsWith("SJT_B_");
+                if (sjtSetFilter === "DESK_D") return item.targetTrack === "DESK";
+                return true;
+              }).map((item) => (
                 <div key={item.id} className="p-5 rounded-[4px] border border-[#e2e5e3] bg-white flex flex-col md:flex-row gap-5 items-start">
                   <img
                     src={item.imageAssetPath}
