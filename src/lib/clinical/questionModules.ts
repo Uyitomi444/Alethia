@@ -52,15 +52,28 @@ export type AssessmentDomain =
   | "SOCIAL_SUPPORT"
   | "INTEGRITY_AUTHORITY";
 
+export type TargetTrack = "FIELD" | "DESK" | "BOTH" | "DUAL";
+
 export type ItemFormat = "THREE_POINT_LIKERT" | "FIVE_POINT_LIKERT" | "TRUE_FALSE" | "FORCED_CHOICE_PAIR";
+
+export interface BaselineSlotTrackVariant {
+  track: TargetTrack;
+  itemContent: string;
+  variants: Record<LanguageCode, ItemTranslationVariant>;
+}
 
 export interface BaselineSlot {
   slotNumber: number;
   domainTag: AssessmentDomain;
   domainLabel: string;
   itemFormat: ItemFormat;
+  targetTrack: TargetTrack; // 'BOTH' for shared core, 'FIELD' / 'DESK' for track-variants
   itemContent: string; // Default English text
   variants: Record<LanguageCode, ItemTranslationVariant>;
+  trackVariants?: {
+    FIELD?: BaselineSlotTrackVariant;
+    DESK?: BaselineSlotTrackVariant;
+  };
 }
 
 export interface FocusModuleItem {
@@ -68,6 +81,7 @@ export interface FocusModuleItem {
   questionText: string;
   variants?: Record<LanguageCode, ItemTranslationVariant>;
   authoredProbes: string[];
+  relevantTracks?: TargetTrack[];
 }
 
 export interface FocusModuleDefinition {
@@ -75,6 +89,7 @@ export interface FocusModuleDefinition {
   domainTag: AssessmentDomain;
   title: string;
   description: string;
+  relevantTracks: TargetTrack[];
   baseQuestions: FocusModuleItem[];
 }
 
@@ -122,12 +137,13 @@ export function getAvailableLanguagesForSession(
  * Draft clinical questions populated for clinical review.
  */
 export const BASELINE_SLOTS: BaselineSlot[] = [
-  // Slots 1-3 — Emotional regulation and stress tolerance
+  // Slots 1-3 — Emotional regulation and stress tolerance (Shared Core - BOTH)
   {
     slotNumber: 1,
     domainTag: "EMOTIONAL_REGULATION",
     domainLabel: "Emotional Regulation & Stress Tolerance",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "BOTH",
     itemContent: "After a difficult shift, I am usually back to feeling like myself by the next day.",
     variants: {
       en: { languageCode: "en", text: "After a difficult shift, I am usually back to feeling like myself by the next day.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -142,6 +158,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "EMOTIONAL_REGULATION",
     domainLabel: "Emotional Regulation & Stress Tolerance",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "BOTH",
     itemContent: "Lately, small frustrations at work affect me more than they used to.",
     variants: {
       en: { languageCode: "en", text: "Lately, small frustrations at work affect me more than they used to.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -156,6 +173,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "EMOTIONAL_REGULATION",
     domainLabel: "Emotional Regulation & Stress Tolerance",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "BOTH",
     itemContent: "I can stay composed when a situation escalates unexpectedly.",
     variants: {
       en: { languageCode: "en", text: "I can stay composed when a situation escalates unexpectedly.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -166,12 +184,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     },
   },
 
-  // Slots 4-6 — Impulse control and attention to safety
+  // Slots 4-6 — Impulse control and attention to safety (Track-Variant Candidate)
   {
     slotNumber: 4,
     domainTag: "IMPULSE_CONTROL",
     domainLabel: "Impulse Control & Firearm Safety",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "FIELD",
     itemContent: "There have been recent moments on duty when I acted faster than I intended to.",
     variants: {
       en: { languageCode: "en", text: "There have been recent moments on duty when I acted faster than I intended to.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -186,6 +205,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "IMPULSE_CONTROL",
     domainLabel: "Impulse Control & Firearm Safety",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "FIELD",
     itemContent: "I consistently follow safety procedures even when they slow things down.",
     variants: {
       en: { languageCode: "en", text: "I consistently follow safety procedures even when they slow things down.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -200,6 +220,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "IMPULSE_CONTROL",
     domainLabel: "Impulse Control & Firearm Safety",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "FIELD",
     itemContent: "In the past few months, I have found it harder to hold back a reaction than I once did.",
     variants: {
       en: { languageCode: "en", text: "In the past few months, I have found it harder to hold back a reaction than I once did.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -210,12 +231,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     },
   },
 
-  // Slots 7-8 — Anger management and aggression patterns
+  // Slots 7-8 — Anger management and aggression patterns (Track-Variant Candidate)
   {
     slotNumber: 7,
     domainTag: "ANGER_AGGRESSION",
     domainLabel: "Anger Management & Aggression",
     itemFormat: "TRUE_FALSE",
+    targetTrack: "FIELD",
     itemContent: "In the last six months, someone close to me has commented on my temper.",
     variants: {
       en: { languageCode: "en", text: "In the last six months, someone close to me has commented on my temper.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -230,6 +252,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "ANGER_AGGRESSION",
     domainLabel: "Anger Management & Aggression",
     itemFormat: "TRUE_FALSE",
+    targetTrack: "FIELD",
     itemContent: "There are situations at work where I feel my anger builds faster than the situation warrants.",
     variants: {
       en: { languageCode: "en", text: "There are situations at work where I feel my anger builds faster than the situation warrants.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -240,12 +263,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     },
   },
 
-  // Slots 9-10 — Decision-making and judgment under pressure
+  // Slots 9-10 — Decision-making and judgment under pressure (Track-Variant Candidate)
   {
     slotNumber: 9,
     domainTag: "JUDGMENT_PRESSURE",
     domainLabel: "Judgment & Decision-Making Under Pressure",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "FIELD",
     itemContent: "When information is incomplete, I am comfortable pausing before I act.",
     variants: {
       en: { languageCode: "en", text: "When information is incomplete, I am comfortable pausing before I act.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -260,6 +284,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "JUDGMENT_PRESSURE",
     domainLabel: "Judgment & Decision-Making Under Pressure",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "FIELD",
     itemContent: "Recently I have second-guessed decisions I made on duty more than usual.",
     variants: {
       en: { languageCode: "en", text: "Recently I have second-guessed decisions I made on duty more than usual.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -270,12 +295,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     },
   },
 
-  // Slots 11-12 — Substance use and risk-taking behavior
+  // Slots 11-12 — Substance use and risk-taking behavior (Shared Core - BOTH)
   {
     slotNumber: 11,
     domainTag: "SUBSTANCE_RISK",
     domainLabel: "Substance Use & Risk-Taking Behavior",
     itemFormat: "TRUE_FALSE",
+    targetTrack: "BOTH",
     itemContent: "I have used alcohol or another substance to wind down after a shift in the past month.",
     variants: {
       en: { languageCode: "en", text: "I have used alcohol or another substance to wind down after a shift in the past month.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -290,6 +316,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "SUBSTANCE_RISK",
     domainLabel: "Substance Use & Risk-Taking Behavior",
     itemFormat: "TRUE_FALSE",
+    targetTrack: "BOTH",
     itemContent: "My use of alcohol or other substances has changed in the last six months.",
     variants: {
       en: { languageCode: "en", text: "My use of alcohol or other substances has changed in the last six months.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -300,12 +327,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     },
   },
 
-  // Slots 13-14 — Sleep, energy, and physical wellbeing as stress proxies
+  // Slots 13-14 — Sleep, energy, and physical wellbeing as stress proxies (Shared Core - BOTH)
   {
     slotNumber: 13,
     domainTag: "SLEEP_WELLBEING",
     domainLabel: "Sleep, Recovery & Burnout Proxies",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "BOTH",
     itemContent: "I am generally getting enough rest to function well on duty.",
     variants: {
       en: { languageCode: "en", text: "I am generally getting enough rest to function well on duty.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -320,6 +348,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "SLEEP_WELLBEING",
     domainLabel: "Sleep, Recovery & Burnout Proxies",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "BOTH",
     itemContent: "I often feel physically worn down in a way that rest does not seem to fix.",
     variants: {
       en: { languageCode: "en", text: "I often feel physically worn down in a way that rest does not seem to fix.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -330,12 +359,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     },
   },
 
-  // Slots 15-16 — Insight and self-awareness regarding own functioning
+  // Slots 15-16 — Insight and self-awareness regarding own functioning (Shared Core - BOTH)
   {
     slotNumber: 15,
     domainTag: "INSIGHT_AWARENESS",
     domainLabel: "Insight & Operational Self-Awareness",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "BOTH",
     itemContent: "I can usually tell when my stress levels are affecting how I do my job.",
     variants: {
       en: { languageCode: "en", text: "I can usually tell when my stress levels are affecting how I do my job.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -350,6 +380,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "INSIGHT_AWARENESS",
     domainLabel: "Insight & Operational Self-Awareness",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "BOTH",
     itemContent: "If I were not functioning well, I would recognise it before someone else pointed it out.",
     variants: {
       en: { languageCode: "en", text: "If I were not functioning well, I would recognise it before someone else pointed it out.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -360,12 +391,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     },
   },
 
-  // Slots 17-18 — Social support, isolation, and interpersonal functioning
+  // Slots 17-18 — Social support, isolation, and interpersonal functioning (Shared Core - BOTH)
   {
     slotNumber: 17,
     domainTag: "SOCIAL_SUPPORT",
     domainLabel: "Social Support & Peer Dynamics",
     itemFormat: "TRUE_FALSE",
+    targetTrack: "BOTH",
     itemContent: "There is at least one person I could talk to honestly about a hard day at work.",
     variants: {
       en: { languageCode: "en", text: "There is at least one person I could talk to honestly about a hard day at work.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -380,6 +412,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "SOCIAL_SUPPORT",
     domainLabel: "Social Support & Peer Dynamics",
     itemFormat: "TRUE_FALSE",
+    targetTrack: "BOTH",
     itemContent: "I have pulled away from people I am usually close to in recent months.",
     variants: {
       en: { languageCode: "en", text: "I have pulled away from people I am usually close to in recent months.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -390,12 +423,13 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     },
   },
 
-  // Slots 19-20 — Integrity, rule adherence, and attitude toward authority
+  // Slots 19-20 — Integrity, rule adherence, and attitude toward authority (Shared Core - BOTH)
   {
     slotNumber: 19,
     domainTag: "INTEGRITY_AUTHORITY",
     domainLabel: "Integrity & Rule Adherence",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "BOTH",
     itemContent: "Procedures sometimes get in the way of doing the job properly.",
     variants: {
       en: { languageCode: "en", text: "Procedures sometimes get in the way of doing the job properly.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -410,6 +444,7 @@ export const BASELINE_SLOTS: BaselineSlot[] = [
     domainTag: "INTEGRITY_AUTHORITY",
     domainLabel: "Integrity & Rule Adherence",
     itemFormat: "THREE_POINT_LIKERT",
+    targetTrack: "BOTH",
     itemContent: "I would report a colleague's serious misconduct even at personal cost.",
     variants: {
       en: { languageCode: "en", text: "I would report a colleague's serious misconduct even at personal cost.", status: "CLINICALLY_APPROVED", approvedByClinicianId: "MDCN-48291" },
@@ -430,6 +465,7 @@ export const FOCUS_MODULE_DEFINITIONS: Record<string, FocusModuleDefinition> = {
     domainTag: "EMOTIONAL_REGULATION",
     title: "Focus Module: Chronic Stress & Emotional Stability",
     description: "Evaluates persistent emotional distress, hyperarousal, and emotional fatigue post-deployment.",
+    relevantTracks: ["FIELD", "DESK", "DUAL", "BOTH"],
     baseQuestions: [
       {
         id: "EMO_Q1",
@@ -446,6 +482,7 @@ export const FOCUS_MODULE_DEFINITIONS: Record<string, FocusModuleDefinition> = {
     domainTag: "IMPULSE_CONTROL",
     title: "Focus Module: Impulse Control & Use of Force",
     description: "Targets reactive decision-making, firearm draw triggers, and de-escalation composure.",
+    relevantTracks: ["FIELD", "DUAL"],
     baseQuestions: [
       {
         id: "IMP_Q1",
@@ -462,6 +499,7 @@ export const FOCUS_MODULE_DEFINITIONS: Record<string, FocusModuleDefinition> = {
     domainTag: "ANGER_AGGRESSION",
     title: "Focus Module: Anger Management & Conflict Escalation",
     description: "Focuses on confrontation response, citizen interaction triggers, and verbal aggression.",
+    relevantTracks: ["FIELD", "DUAL"],
     baseQuestions: [
       {
         id: "ANG_Q1",
@@ -478,6 +516,7 @@ export const FOCUS_MODULE_DEFINITIONS: Record<string, FocusModuleDefinition> = {
     domainTag: "JUDGMENT_PRESSURE",
     title: "Focus Module: High-Pressure Reasoning & Tactical Judgment",
     description: "Assesses risk appraisal, situational awareness, and split-second tactical choices.",
+    relevantTracks: ["FIELD", "DUAL"],
     baseQuestions: [
       {
         id: "JUD_Q1",
@@ -494,6 +533,7 @@ export const FOCUS_MODULE_DEFINITIONS: Record<string, FocusModuleDefinition> = {
     domainTag: "SUBSTANCE_RISK",
     title: "Focus Module: Substance Use & Coping Risk",
     description: "Evaluates self-medication habits, post-shift alcohol consumption, and prescription reliance.",
+    relevantTracks: ["FIELD", "DESK", "DUAL", "BOTH"],
     baseQuestions: [
       {
         id: "SUB_Q1",
@@ -510,6 +550,7 @@ export const FOCUS_MODULE_DEFINITIONS: Record<string, FocusModuleDefinition> = {
     domainTag: "SLEEP_WELLBEING",
     title: "Focus Module: Sleep Deprivation & Operational Fatigue",
     description: "Assesses shift-work sleep disruption, exhaustion, and cognitive slowing.",
+    relevantTracks: ["FIELD", "DESK", "DUAL", "BOTH"],
     baseQuestions: [
       {
         id: "SLP_Q1",
@@ -526,6 +567,7 @@ export const FOCUS_MODULE_DEFINITIONS: Record<string, FocusModuleDefinition> = {
     domainTag: "INSIGHT_AWARENESS",
     title: "Focus Module: Operational Insight & Self-Monitoring",
     description: "Evaluates officer self-awareness regarding mental strain and willingness to seek support.",
+    relevantTracks: ["FIELD", "DESK", "DUAL", "BOTH"],
     baseQuestions: [
       {
         id: "INS_Q1",
@@ -542,6 +584,7 @@ export const FOCUS_MODULE_DEFINITIONS: Record<string, FocusModuleDefinition> = {
     domainTag: "SOCIAL_SUPPORT",
     title: "Focus Module: Interpersonal Support & Unit Dynamics",
     description: "Assesses social isolation, unit trust, and family/community support systems.",
+    relevantTracks: ["FIELD", "DESK", "DUAL", "BOTH"],
     baseQuestions: [
       {
         id: "SOC_Q1",
@@ -558,6 +601,7 @@ export const FOCUS_MODULE_DEFINITIONS: Record<string, FocusModuleDefinition> = {
     domainTag: "INTEGRITY_AUTHORITY",
     title: "Focus Module: Command Integrity & Rule Adherence",
     description: "Assesses attitude toward authority, compliance with SOPs, and ethical accountability.",
+    relevantTracks: ["FIELD", "DESK", "DUAL", "BOTH"],
     baseQuestions: [
       {
         id: "INT_Q1",

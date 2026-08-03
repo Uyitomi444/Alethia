@@ -29,6 +29,11 @@ interface CaseItem {
   completedAt: string;
   slaMins: number;
   referralType: ReferralType;
+  assignmentTrack: "FIELD" | "DESK" | "DUAL";
+  isTrackOverridden?: boolean;
+  overrideReason?: string;
+  previousAssignmentTrack?: "FIELD" | "DESK" | "DUAL";
+  dualTrackSubstitutionOccurred?: boolean;
   documentedConcern?: string;
   suggestedFocusModules: string[];
   focusModules: string[];
@@ -56,6 +61,8 @@ const CASES: CaseItem[] = [
     completedAt: "22 Jul, 08:14",
     slaMins: 38,
     referralType: "POST_INCIDENT",
+    assignmentTrack: "FIELD",
+    previousAssignmentTrack: "DESK",
     documentedConcern: "Officer discharged sidearm during argument at checkpoint after 14-hour shift deployment.",
     suggestedFocusModules: ["MOD_IMPULSE", "MOD_ANGER"],
     focusModules: ["MOD_IMPULSE", "MOD_ANGER", "MOD_SLEEP"],
@@ -78,6 +85,7 @@ const CASES: CaseItem[] = [
     completedAt: "22 Jul, 07:02",
     slaMins: 210,
     referralType: "FOR_CAUSE",
+    assignmentTrack: "DESK",
     documentedConcern: "Supervisor report of increased irritability, unexcused tardiness, and verbal altercation with junior officer.",
     suggestedFocusModules: ["MOD_ANGER", "MOD_EMOTIONAL"],
     focusModules: ["MOD_ANGER", "MOD_EMOTIONAL"],
@@ -101,6 +109,8 @@ const CASES: CaseItem[] = [
     completedAt: "21 Jul, 16:40",
     slaMins: 1380,
     referralType: "ROUTINE_RENEWAL",
+    assignmentTrack: "DUAL",
+    dualTrackSubstitutionOccurred: true,
     suggestedFocusModules: [],
     focusModules: [],
     moduleApproved: true,
@@ -122,6 +132,7 @@ const CASES: CaseItem[] = [
     completedAt: "21 Jul, 14:15",
     slaMins: 1520,
     referralType: "RETURN_TO_DUTY",
+    assignmentTrack: "FIELD",
     documentedConcern: "Return-to-duty assessment following 3-month medical leave post-incident recovery.",
     suggestedFocusModules: ["MOD_EMOTIONAL", "MOD_INSIGHT"],
     focusModules: ["MOD_EMOTIONAL", "MOD_INSIGHT"],
@@ -144,6 +155,7 @@ const CASES: CaseItem[] = [
     completedAt: "21 Jul, 09:55",
     slaMins: 340,
     referralType: "ROUTINE_RENEWAL",
+    assignmentTrack: "FIELD",
     suggestedFocusModules: [],
     focusModules: [],
     moduleApproved: true,
@@ -335,6 +347,11 @@ export default function PsychiatristPortalPage() {
   const [consultant, setConsultant] = useState(CONSULTANTS[0].id);
   const [focusChecked, setFocusChecked] = useState<Record<string, boolean>>({});
   const [consultNote, setConsultNote] = useState("");
+
+  // Track Override State
+  const [showTrackOverrideModal, setShowTrackOverrideModal] = useState(false);
+  const [overrideTrackChoice, setOverrideTrackChoice] = useState<"FIELD" | "DESK" | "DUAL">("FIELD");
+  const [trackOverrideJustification, setTrackOverrideJustification] = useState("");
 
   const [toast, setToast] = useState<string | null>(null);
 
@@ -743,6 +760,53 @@ export default function PsychiatristPortalPage() {
                 }`}>
                   {activeCase.interviewLanguage === "en" || activeCase.languageHandlerName ? "Language Verified" : "Language Unverified"}
                 </span>
+              </div>
+
+              {/* Assignment Track Differentiation & Clinician Override Card */}
+              <div className="mt-3 bg-[#f8f9fa] border border-[#e2e5e3] rounded-[3px] p-3.5 flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-4 text-[12.5px] flex-wrap">
+                  <div>
+                    <span className="text-[#8a908c] font-heading font-semibold text-[11px] uppercase block">ASSIGNMENT TRACK:</span>
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-[11.5px] font-bold rounded-[2px] uppercase mt-0.5 ${
+                      activeCase.assignmentTrack === "FIELD" ? "bg-[#1B733918] text-[#1B7339] border border-[#1B733944]" :
+                      activeCase.assignmentTrack === "DESK" ? "bg-[#2563eb18] text-[#2563eb] border border-[#2563eb44]" :
+                      "bg-[#d9770618] text-[#d97706] border border-[#d9770644]"
+                    }`}>
+                      {activeCase.assignmentTrack === "FIELD" ? "🛡️ FIELD DUTY TRACK" : activeCase.assignmentTrack === "DESK" ? "🏢 DESK & CUSTODY TRACK" : "🔄 DUAL ROTATIONAL TRACK"}
+                      {activeCase.isTrackOverridden && <span className="text-[10px] text-[#b83a2f] font-normal">(OVERRIDDEN BY CLINICIAN)</span>}
+                    </span>
+                  </div>
+
+                  {activeCase.previousAssignmentTrack && (
+                    <>
+                      <div className="h-6 w-px bg-[#e2e5e3]" />
+                      <div className="p-1.5 bg-[#b8791f12] border border-[#b8791f44] rounded-[2px] text-[11.5px] text-[#b8791f]">
+                        <strong>⚠️ Recent Posting Shift:</strong> Reassigned from <strong>{activeCase.previousAssignmentTrack}</strong> to <strong>{activeCase.assignmentTrack}</strong> within past cycle.
+                      </div>
+                    </>
+                  )}
+
+                  {activeCase.dualTrackSubstitutionOccurred && (
+                    <>
+                      <div className="h-6 w-px bg-[#e2e5e3]" />
+                      <div className="p-1.5 bg-[#2563eb12] border border-[#2563eb44] rounded-[2px] text-[11.5px] text-[#2563eb]">
+                        <strong>🔄 Dual Track Substitution:</strong> Field-variant items substituted for higher-exposure evaluation.
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowTrackOverrideModal(true);
+                    setOverrideTrackChoice(activeCase.assignmentTrack);
+                    setTrackOverrideJustification(activeCase.overrideReason || "");
+                  }}
+                  className="bg-transparent border border-[#c9cdca] hover:border-[#121814] text-[#121814] px-3 py-1.5 rounded-[2px] text-[12px] font-semibold transition-colors cursor-pointer"
+                >
+                  ⚙️ Override Track
+                </button>
               </div>
             </div>
 
@@ -1462,6 +1526,73 @@ export default function PsychiatristPortalPage() {
                 className="bg-[#1B7339] hover:bg-[#12562b] text-white px-5 py-3 rounded-[2px] text-[13px] font-semibold cursor-pointer transition-colors"
               >
                 Send Consultation Request
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PSYCHIATRIST TRACK OVERRIDE MODAL */}
+      {showTrackOverrideModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-white border border-[#c9cdca] rounded-[6px] max-w-lg w-full p-7 text-[#121814] shadow-2xl">
+            <h3 className="font-heading font-bold text-xl text-[#121814] flex items-center gap-2">
+              <span>⚙️</span> Clinician Track Override
+            </h3>
+            <p className="text-[13px] text-[#6a716c] mt-1.5 leading-relaxed">
+              Overriding the officer&apos;s registered assignment track adjusts item variant scoring and certificate limitations. Clinical justification is mandatory and logged to the audit record.
+            </p>
+
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="text-[11px] font-heading font-semibold text-[#8a908c] uppercase block">Select Override Track:</label>
+                <select
+                  value={overrideTrackChoice}
+                  onChange={(e) => setOverrideTrackChoice(e.target.value as "FIELD" | "DESK" | "DUAL")}
+                  className="w-full mt-1 bg-white border border-[#c9cdca] rounded-[3px] p-2.5 text-[13.5px] font-semibold focus:outline-none focus:border-[#1B7339]"
+                >
+                  <option value="FIELD">🛡️ FIELD TRACK (Checkpoint, Patrol, Tactical)</option>
+                  <option value="DESK">🏢 DESK TRACK (Custody, Detention, Records, Admin)</option>
+                  <option value="DUAL">🔄 DUAL TRACK (Rotational / Spanning Post)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-heading font-semibold text-[#8a908c] uppercase block">
+                  Mandatory Override Justification (Min 25 chars):
+                </label>
+                <textarea
+                  value={trackOverrideJustification}
+                  onChange={(e) => setTrackOverrideJustification(e.target.value)}
+                  placeholder="Document clinical rationale for overriding track (e.g. Officer reported temporary desk custody assignment pending medical clearance)..."
+                  className="w-full mt-1 min-h-[95px] bg-white border border-[#c9cdca] rounded-[3px] p-3 text-[13px] focus:outline-none focus:border-[#1B7339]"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                type="button"
+                disabled={trackOverrideJustification.trim().length < 25}
+                onClick={() => {
+                  activeCase.assignmentTrack = overrideTrackChoice;
+                  activeCase.isTrackOverridden = true;
+                  activeCase.overrideReason = trackOverrideJustification;
+                  setShowTrackOverrideModal(false);
+                  setToast(`Track overridden to ${overrideTrackChoice}. Audit log updated.`);
+                }}
+                className={`flex-1 p-3 font-semibold text-[13.5px] rounded-[2px] text-white transition-colors ${
+                  trackOverrideJustification.trim().length >= 25 ? "bg-[#1B7339] hover:bg-[#12562b] cursor-pointer" : "bg-[#c9cdca] cursor-not-allowed"
+                }`}
+              >
+                Confirm &amp; Log Track Override
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowTrackOverrideModal(false)}
+                className="bg-transparent border border-[#c9cdca] text-[#6a716c] p-3 text-[13px] rounded-[2px] cursor-pointer"
+              >
+                Cancel
               </button>
             </div>
           </div>

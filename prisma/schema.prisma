@@ -40,6 +40,12 @@ enum ReferralType {
   RETURN_TO_DUTY
 }
 
+enum AssignmentTrack {
+  FIELD
+  DESK
+  DUAL
+}
+
 model User {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email        String   @unique
@@ -87,12 +93,14 @@ model Officer {
   priorPostings           Json?     @map("prior_postings")
   firearmAuthStatus       String?   @map("firearm_auth_status")
   firearmAuthLastCertDate DateTime? @map("firearm_auth_last_cert_date") @db.Date
-  jobDescriptionRef       String?   @map("job_description_ref")
-  createdAt               DateTime  @default(now()) @map("created_at")
-  updatedAt               DateTime  @updatedAt @map("updated_at")
+  jobDescriptionRef       String?                @map("job_description_ref")
+  assignmentTrack         AssignmentTrack?       @map("assignment_track")
+  createdAt               DateTime               @default(now()) @map("created_at")
+  updatedAt               DateTime               @updatedAt @map("updated_at")
 
-  intakeSessions IntakeSession[]
-  certificates   Certificate[]
+  intakeSessions         IntakeSession[]
+  certificates           Certificate[]
+  assignmentTrackHistory AssignmentTrackHistory[]
 
   @@map("officers")
 }
@@ -159,7 +167,13 @@ model IntakeSession {
   languageHandlerRole          String?   @map("language_handler_role")
   // Situational Judgment Module (SJT) Extensions
   sjtCompletedAt                DateTime?    @map("sjt_completed_at")
-  sjtResponses                  Json?        @map("sjt_responses")
+  // Assignment Track Differentiation Extensions
+  assignmentTrack               AssignmentTrack? @map("assignment_track")
+  isTrackOverridden             Boolean          @default(false) @map("is_track_overridden")
+  trackOverrideReason           String?          @map("track_override_reason")
+  trackOverrideByClinicianId    String?          @map("track_override_by_clinician_id") @db.Uuid
+  previousAssignmentTrack       AssignmentTrack? @map("previous_assignment_track")
+  dualTrackSubstitutionOccurred Boolean          @default(false) @map("dual_track_substitution_occurred")
 
   createdAt                     DateTime  @default(now()) @map("created_at")
   completedAt                   DateTime? @map("completed_at")
@@ -171,6 +185,19 @@ model IntakeSession {
   moduleApprovalLogs  ModuleApprovalLog[]
 
   @@map("intake_sessions")
+}
+
+model AssignmentTrackHistory {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  officerId       String           @map("officer_id") @db.Uuid
+  officer         Officer          @relation(fields: [officerId], references: [id], onDelete: Cascade)
+  changedByUserId String           @map("changed_by_user_id") @db.Uuid
+  previousTrack   AssignmentTrack? @map("previous_track")
+  newTrack        AssignmentTrack  @map("new_track")
+  justification   String           @map("justification")
+  timestamp       DateTime         @default(now())
+
+  @@map("assignment_track_history")
 }
 
 model ModuleApprovalLog {
@@ -231,7 +258,9 @@ model Certificate {
   issueDate             DateTime              @map("issue_date") @db.Date
   renewalDueDate        DateTime              @map("renewal_due_date") @db.Date
   status                String // 'ACTIVE', 'EXPIRED', 'REVOKED'
+  assignmentTrack       AssignmentTrack?      @map("assignment_track")
   functionalLimitations String?               @map("functional_limitations")
+  trackRelativeLimitations Json?              @map("track_relative_limitations")
   generalBasisMethods   String?               @map("general_basis_methods")
   isAppealEligible      Boolean               @default(false) @map("is_appeal_eligible")
   createdAt             DateTime              @default(now()) @map("created_at")

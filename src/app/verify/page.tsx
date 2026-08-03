@@ -241,18 +241,27 @@ export default function VerifyCertificatePage() {
                   </div>
                   <div className="bg-white p-4">
                     <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">
+                      EVALUATED ASSIGNMENT TRACK
+                    </div>
+                    <div className="font-heading font-bold text-[15px] text-[#1B7339] mt-1 flex items-center gap-1.5">
+                      <span>🛡️ FIELD DUTY TRACK</span>
+                      <span className="text-[10.5px] font-normal text-[#8a908c]">(Checkpoint & Patrol)</span>
+                    </div>
+                  </div>
+                  <div className="bg-white p-4">
+                    <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">
                       Expiration Date
                     </div>
                     <div className="font-heading font-semibold text-[15.5px] text-[#121814] mt-1">
                       {status === "VALID" ? "14 Feb 2027" : "31 Jan 2026"}
                     </div>
                   </div>
-                  <div className="bg-white p-4">
+                  <div className="bg-white p-4 col-span-1 sm:col-span-2">
                     <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">
-                      CBT Center
+                      CBT Center &amp; Node Verification
                     </div>
                     <div className="font-heading font-semibold text-[15.5px] text-[#121814] mt-1">
-                      Ikeja Verified Center, Lagos
+                      Ikeja Verified Edge Node, Lagos Command
                     </div>
                   </div>
                 </div>
@@ -269,11 +278,24 @@ export default function VerifyCertificatePage() {
                     className="font-heading font-semibold text-[12px] tracking-[0.1em]"
                     style={{ color: currentData.dutyLabelColor }}
                   >
-                    ACTIVE DUTY LIMITATION
+                    TRACK-RELATIVE FUNCTIONAL LIMITATIONS
                   </div>
-                  <p className="text-[15px] leading-relaxed text-[#2a302c] mt-2 mb-0">
-                    {currentData.dutyText}
+                  <p className="text-[14.5px] leading-relaxed text-[#2a302c] mt-2 mb-0">
+                    {currentData.dutyText} Evaluated specifically against the operational demands of <strong>FIELD DUTY</strong>.
                   </p>
+                </div>
+
+                {/* Section 5 Open Policy Question Callout */}
+                <div className="mt-4 p-4 bg-[#b8791f0d] border border-[#b8791f44] rounded-[3px] text-[12.5px] text-[#7a5416] space-y-1.5">
+                  <div className="font-heading font-bold text-[13px] text-[#8a5e12] flex items-center gap-1.5">
+                    <span>⚠️</span> OPEN POLICY QUESTION (CLINICAL &amp; LEGAL GOVERNANCE)
+                  </div>
+                  <p className="leading-relaxed m-0">
+                    <em>&quot;Whether a fitness-for-duty certificate issued against a <strong>DESK</strong> assessment remains legally valid if that officer is subsequently reassigned to <strong>FIELD</strong> duty.&quot;</em>
+                  </p>
+                  <div className="text-[11px] text-[#8a5e12] pt-1">
+                    Rule: Cross-track reassignment (Desk &rarr; Field) triggers an automatic re-evaluation alert to Agency Command.
+                  </div>
                 </div>
               </div>
             </div>

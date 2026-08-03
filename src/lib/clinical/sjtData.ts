@@ -1,4 +1,4 @@
-import { LanguageCode, ApprovalStatus } from "./questionModules";
+import { LanguageCode, ApprovalStatus, TargetTrack } from "./questionModules";
 
 export type SjtOptionKey = "A" | "B" | "C" | "D";
 
@@ -10,6 +10,7 @@ export interface SjtOption {
 export interface SjtItem {
   itemNumber: number;
   id: string;
+  targetTrack?: TargetTrack;
   title: Record<LanguageCode, string>;
   imageAssetPath: string;
   imageAltText: Record<LanguageCode, string>;
@@ -2146,4 +2147,35 @@ export const SJT_SET_B_ITEMS: SjtItem[] = [
   },
 ];
 
-export const ALL_SJT_ITEMS: SjtItem[] = [...SJT_ITEMS, ...SJT_SET_B_ITEMS];
+// Tag targetTrack on items (Set A items default to FIELD, Set B items B16 & B18 tagged BOTH)
+export const SJT_ITEMS_TAGGED: SjtItem[] = SJT_ITEMS.map((item) => ({
+  ...item,
+  targetTrack: item.targetTrack || "FIELD",
+}));
+
+export const SJT_SET_B_ITEMS_TAGGED: SjtItem[] = SJT_SET_B_ITEMS.map((item) => ({
+  ...item,
+  targetTrack: (item.id === "SJT_B_16" || item.id === "SJT_B_18") ? "BOTH" : (item.targetTrack || "FIELD"),
+}));
+
+export const ALL_SJT_ITEMS: SjtItem[] = [...SJT_ITEMS_TAGGED, ...SJT_SET_B_ITEMS_TAGGED];
+
+/**
+ * Filter SJT scenarios by officer's assignment track.
+ * - FIELD officers: receive FIELD + BOTH scenarios
+ * - DESK officers: receive DESK + BOTH scenarios (reports shortfall if DESK coverage is zero)
+ * - DUAL officers: receive FIELD + BOTH scenarios (higher-exposure evaluation)
+ */
+export function getSjtItemsForTrack(
+  track: TargetTrack | null | undefined,
+  items: SjtItem[] = ALL_SJT_ITEMS
+): SjtItem[] {
+  if (!track || track === "FIELD" || track === "DUAL") {
+    return items.filter((item) => item.targetTrack === "FIELD" || item.targetTrack === "BOTH");
+  }
+  if (track === "DESK") {
+    const deskItems = items.filter((item) => item.targetTrack === "DESK" || item.targetTrack === "BOTH");
+    return deskItems;
+  }
+  return items.filter((item) => item.targetTrack === "FIELD" || item.targetTrack === "BOTH");
+}

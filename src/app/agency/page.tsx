@@ -12,15 +12,16 @@ interface Officer {
   rank: string;
   unit: string;
   firearm: boolean;
+  assignmentTrack: "FIELD" | "DESK" | "DUAL" | "UNSET";
 }
 
 const INITIAL_ROSTER: Officer[] = [
-  { badge: "NPF/AR/118432", name: "Insp. C. Adeyemi", rank: "Inspector", unit: "Mobile Force Sqn 3", firearm: true },
-  { badge: "NPF/AR/118440", name: "Sgt. F. Okonkwo", rank: "Sergeant", unit: "Area Command 2", firearm: true },
-  { badge: "NPF/AR/118455", name: "Cst. M. Ibrahim", rank: "Constable", unit: "Area Command 2", firearm: false },
-  { badge: "NPF/AR/118461", name: "ASP T. Danladi", rank: "Asst. Superintendent", unit: "Special Protection Unit", firearm: true },
-  { badge: "NPF/AR/118470", name: "DSP K. Eze", rank: "Deputy Superintendent", unit: "Command HQ", firearm: true },
-  { badge: "NPF/AR/118488", name: "Cpl. J. Bello", rank: "Corporal", unit: "Mobile Force Sqn 3", firearm: false },
+  { badge: "NPF/AR/118432", name: "Insp. C. Adeyemi", rank: "Inspector", unit: "Mobile Force Sqn 3", firearm: true, assignmentTrack: "FIELD" },
+  { badge: "NPF/AR/118440", name: "Sgt. F. Okonkwo", rank: "Sergeant", unit: "Area Command 2", firearm: true, assignmentTrack: "DESK" },
+  { badge: "NPF/AR/118455", name: "Cst. M. Ibrahim", rank: "Constable", unit: "Area Command 2", firearm: false, assignmentTrack: "DESK" },
+  { badge: "NPF/AR/118461", name: "ASP T. Danladi", rank: "Asst. Superintendent", unit: "Special Protection Unit", firearm: true, assignmentTrack: "FIELD" },
+  { badge: "NPF/AR/118470", name: "DSP K. Eze", rank: "Deputy Superintendent", unit: "Command HQ", firearm: true, assignmentTrack: "DUAL" },
+  { badge: "NPF/AR/118488", name: "Cpl. J. Bello", rank: "Corporal", unit: "Mobile Force Sqn 3", firearm: false, assignmentTrack: "UNSET" },
 ];
 
 interface CertRecord {
@@ -426,14 +427,98 @@ export default function AgencyPortalPage() {
               </div>
             </div>
 
+            {/* Action Required Alert Banner if any officer has UNSET track */}
+            {roster.some((o) => o.assignmentTrack === "UNSET") && (
+              <div className="mt-5 p-4 bg-[#b83a2f12] border border-[#b83a2f66] rounded-[4px] flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-xl">⚠️</span>
+                  <div>
+                    <div className="font-heading font-bold text-[14px] text-[#b83a2f]">
+                      Action Required: Unset Assignment Tracks Detected
+                    </div>
+                    <div className="text-[12.5px] text-[#6a716c] mt-0.5">
+                      {roster.filter((o) => o.assignmentTrack === "UNSET").length} officer(s) on your roster have no assigned post track. Officers with unset tracks are strictly blocked from starting fitness assessments.
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRoster((prev) =>
+                      prev.map((o) => (o.assignmentTrack === "UNSET" ? { ...o, assignmentTrack: "FIELD" } : o))
+                    );
+                    setToast("All UNSET officers updated to FIELD track (default posting).");
+                  }}
+                  className="bg-[#b83a2f] hover:bg-[#a12f25] text-white px-4 py-2 rounded-[2px] text-[12.5px] font-semibold cursor-pointer"
+                >
+                  Quick-Assign FIELD to Unset
+                </button>
+              </div>
+            )}
+
+            {/* Roster Controls */}
+            <div className="flex justify-between items-center mt-6 flex-wrap gap-4">
+              <div className="flex items-center gap-3">
+                <span className="text-[13px] text-[#6a716c] font-medium">Filter Track:</span>
+                <div className="flex gap-1 bg-[#e2e5e3] p-1 rounded-[3px]">
+                  {["ALL", "FIELD", "DESK", "DUAL", "UNSET"].map((tr) => (
+                    <button
+                      key={tr}
+                      type="button"
+                      onClick={() => setToast(`Filtering roster by track: ${tr}`)}
+                      className="px-2.5 py-1 text-[11px] font-heading font-bold rounded-[2px] hover:bg-white cursor-pointer uppercase text-[#121814]"
+                    >
+                      {tr}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <select
+                  disabled={!selectedCount}
+                  onChange={(e) => {
+                    const newTrack = e.target.value as "FIELD" | "DESK" | "DUAL";
+                    if (!newTrack) return;
+                    setRoster((prev) =>
+                      prev.map((o) => (rosterChecked[o.badge] ? { ...o, assignmentTrack: newTrack } : o))
+                    );
+                    setToast(`Updated ${selectedCount} officer(s) to ${newTrack} track.`);
+                  }}
+                  className={`border rounded-[2px] px-3 py-2 text-[12.5px] font-semibold focus:outline-none ${
+                    selectedCount ? "bg-white border-[#1B7339] text-[#121814] cursor-pointer" : "bg-[#f4f6f5] border-[#c9cdca] text-[#8a908c] cursor-not-allowed"
+                  }`}
+                >
+                  <option value="">Bulk Set Track ({selectedCount} Selected)...</option>
+                  <option value="FIELD">Set Track: FIELD (Checkpoint / Patrol)</option>
+                  <option value="DESK">Set Track: DESK (Custody / Admin)</option>
+                  <option value="DUAL">Set Track: DUAL (Rotational / Spanning)</option>
+                </select>
+
+                <button
+                  disabled={!selectedCount}
+                  onClick={() =>
+                    setToast(`Generated ${selectedCount} evaluation vouchers with assigned track tokens.`)
+                  }
+                  className={`px-4.5 py-2.5 rounded-[2px] text-[13px] font-semibold text-white transition-colors ${
+                    selectedCount
+                      ? "bg-[#1B7339] hover:bg-[#12562b] cursor-pointer"
+                      : "bg-[#c9cdca] cursor-not-allowed"
+                  }`}
+                >
+                  Generate Vouchers ({selectedCount})
+                </button>
+              </div>
+            </div>
+
             {/* Roster Table */}
-            <div className="bg-white border border-[#e2e5e3] rounded-[4px] mt-6 overflow-hidden shadow-sm">
+            <div className="bg-white border border-[#e2e5e3] rounded-[4px] mt-4 overflow-hidden shadow-sm">
               <div className="grid grid-cols-12 gap-2 px-5 py-3 border-b border-[#e2e5e3] text-[11px] font-semibold tracking-wider text-[#6a716c] uppercase">
                 <div className="col-span-1">SELECT</div>
                 <div className="col-span-3">OFFICER</div>
                 <div className="col-span-2">BADGE NO.</div>
-                <div className="col-span-2">RANK</div>
-                <div className="col-span-2">DEPLOYMENT UNIT</div>
+                <div className="col-span-2">RANK / UNIT</div>
+                <div className="col-span-2">ASSIGNMENT TRACK</div>
                 <div className="col-span-2 text-right">FIREARM AUTH</div>
               </div>
 
@@ -454,8 +539,36 @@ export default function AgencyPortalPage() {
                     {o.name}
                   </div>
                   <div className="col-span-2 text-[#4a514c]">{o.badge}</div>
-                  <div className="col-span-2 text-[#4a514c]">{o.rank}</div>
-                  <div className="col-span-2 text-[#4a514c]">{o.unit}</div>
+                  <div className="col-span-2 text-[#4a514c]">
+                    <div className="font-medium text-[#121814]">{o.rank}</div>
+                    <div className="text-[11px] text-[#8a908c]">{o.unit}</div>
+                  </div>
+                  <div className="col-span-2">
+                    <select
+                      value={o.assignmentTrack}
+                      onChange={(e) => {
+                        const newTr = e.target.value as "FIELD" | "DESK" | "DUAL" | "UNSET";
+                        setRoster((prev) =>
+                          prev.map((item) => (item.badge === o.badge ? { ...item, assignmentTrack: newTr } : item))
+                        );
+                        setToast(`Updated ${o.name} assignment track to ${newTr}.`);
+                      }}
+                      className={`text-[11px] font-bold px-2 py-1 rounded-[2px] border cursor-pointer focus:outline-none ${
+                        o.assignmentTrack === "FIELD"
+                          ? "bg-[#1B733918] text-[#1B7339] border-[#1B733955]"
+                          : o.assignmentTrack === "DESK"
+                          ? "bg-[#2563eb18] text-[#2563eb] border-[#2563eb55]"
+                          : o.assignmentTrack === "DUAL"
+                          ? "bg-[#d9770618] text-[#d97706] border-[#d9770655]"
+                          : "bg-[#b83a2f18] text-[#b83a2f] border-[#b83a2f55]"
+                      }`}
+                    >
+                      <option value="FIELD">🛡️ FIELD</option>
+                      <option value="DESK">🏢 DESK</option>
+                      <option value="DUAL">🔄 DUAL</option>
+                      <option value="UNSET">⛔ UNSET (BLOCK)</option>
+                    </select>
+                  </div>
                   <div className="col-span-2 text-right">
                     <button
                       onClick={() => handleToggleFirearm(o.badge)}

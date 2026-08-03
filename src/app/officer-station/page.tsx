@@ -8,6 +8,7 @@ import {
   BASELINE_SLOTS,
   SUPPORTED_LANGUAGES,
   LanguageCode,
+  TargetTrack,
   getAvailableLanguagesForSession,
   calculateValidityOverlay,
 } from "@/lib/clinical/questionModules";
@@ -77,6 +78,19 @@ function StationContent() {
   const agencyParam = searchParams.get("agency") || "Nigeria Police Force";
 
   const [screen, setScreen] = useState<StepKey>("PIN");
+  const rawTrackParam = searchParams.get("track");
+  const [assignmentTrack, setAssignmentTrack] = useState<TargetTrack | null>(
+    rawTrackParam === "DESK"
+      ? "DESK"
+      : rawTrackParam === "DUAL"
+      ? "DUAL"
+      : rawTrackParam === "FIELD"
+      ? "FIELD"
+      : "FIELD" // Default demo track FIELD (can be toggled to null to test UNSET block)
+  );
+  const [showTrackCorrectionModal, setShowTrackCorrectionModal] = useState(false);
+  const [trackCorrectionNote, setTrackCorrectionNote] = useState("");
+  const [trackCorrectionSent, setTrackCorrectionSent] = useState(false);
 
   // OFF-01 PIN State
   const [pin, setPin] = useState(["", "", "", "", "", ""]);
@@ -296,8 +310,49 @@ function StationContent() {
             </div>
           </div>
 
-          {/* Multilingual Selector starting right from OFF-01 PIN */}
+          {/* Multilingual & Track Selector starting right from OFF-01 PIN */}
           <div className="flex items-center gap-2 flex-wrap">
+            {/* Assignment Track Indicator / Demo Switcher Pill */}
+            <div className="flex items-center gap-1 bg-[#121814] border border-[#ffffff26] p-1 rounded-[3px]">
+              <span className="text-[10px] font-heading font-semibold text-[#5fd18a] px-1.5 uppercase">Track:</span>
+              <button
+                type="button"
+                onClick={() => setAssignmentTrack("FIELD")}
+                className={`px-2 py-0.5 rounded-[2px] text-[10.5px] font-heading font-semibold transition-colors cursor-pointer ${
+                  assignmentTrack === "FIELD" ? "bg-[#1B7339] text-white" : "text-[#8a908c] hover:text-white"
+                }`}
+              >
+                FIELD
+              </button>
+              <button
+                type="button"
+                onClick={() => setAssignmentTrack("DESK")}
+                className={`px-2 py-0.5 rounded-[2px] text-[10.5px] font-heading font-semibold transition-colors cursor-pointer ${
+                  assignmentTrack === "DESK" ? "bg-[#2563eb] text-white" : "text-[#8a908c] hover:text-white"
+                }`}
+              >
+                DESK
+              </button>
+              <button
+                type="button"
+                onClick={() => setAssignmentTrack("DUAL")}
+                className={`px-2 py-0.5 rounded-[2px] text-[10.5px] font-heading font-semibold transition-colors cursor-pointer ${
+                  assignmentTrack === "DUAL" ? "bg-[#d97706] text-white" : "text-[#8a908c] hover:text-white"
+                }`}
+              >
+                DUAL
+              </button>
+              <button
+                type="button"
+                onClick={() => setAssignmentTrack(null)}
+                className={`px-2 py-0.5 rounded-[2px] text-[10.5px] font-heading font-semibold transition-colors cursor-pointer ${
+                  assignmentTrack === null ? "bg-[#b83a2f] text-white font-bold" : "text-[#8a908c] hover:text-white"
+                }`}
+              >
+                UNSET (BLOCK)
+              </button>
+            </div>
+
             <div className="flex items-center gap-1 bg-[#121814] border border-[#ffffff26] p-1 rounded-[3px]">
               <span className="text-[10px] font-heading font-semibold text-[#5fd18a] px-1.5 uppercase">🌐 Language:</span>
               {SUPPORTED_LANGUAGES.map((l) => (
@@ -332,8 +387,52 @@ function StationContent() {
       )}
 
       <main className="flex-1 relative overflow-y-auto">
-        {/* ============ OFF-01: STATION ACTIVATION & PIN ============ */}
-        {screen === "PIN" && (
+        {/* ============ TRACK UNSET HARD BLOCK ============ */}
+        {assignmentTrack === null ? (
+          <div className="min-h-[85vh] flex items-center justify-center p-6">
+            <div className="max-w-[650px] w-full bg-[#121814] border-2 border-[#b83a2f88] rounded-[6px] p-8 text-center shadow-2xl relative">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#b83a2f26] border border-[#b83a2f] text-[#e8897f] text-3xl mb-4 font-bold">
+                ⛔
+              </div>
+              <h2 className="font-heading font-bold text-2xl text-white">
+                STATION BLOCKED: ASSIGNMENT TRACK UNSET
+              </h2>
+              <p className="text-[14px] text-[#d6b0ac] leading-relaxed mt-3">
+                Your official agency posting record does not currently specify an <strong>Assignment Track</strong> (Field, Desk, or Dual). Under Section 3 Clinical Governance Rules, psychological fitness evaluations cannot begin without an assigned operational post track.
+              </p>
+              
+              <div className="mt-6 p-4 bg-[#0a0f0c] border border-[#ffffff1a] rounded-[4px] text-left text-[12.5px] text-[#8a908c] space-y-2">
+                <div>• <strong>Officer Name:</strong> {officerNameParam}</div>
+                <div>• <strong>Service Number:</strong> {serviceNoParam}</div>
+                <div>• <strong>Agency:</strong> {agencyParam}</div>
+                <div>• <strong>Assignment Track Status:</strong> <span className="text-[#e8897f] font-bold">UNASSIGNED (NULL)</span></div>
+                <div className="pt-2 text-[11.5px] text-[#6c736e] border-t border-[#ffffff10]">
+                  Evaluations cannot default silently to FIELD or DESK. Please contact your Agency Administrator to set your track before proceeding.
+                </div>
+              </div>
+
+              <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
+                <button
+                  type="button"
+                  onClick={() => alert(`Automated dispatch notification sent to ${agencyParam} Agency Administrator!`)}
+                  className="bg-[#b83a2f] hover:bg-[#a12f25] text-white px-6 py-3 rounded-[3px] font-semibold text-[13px] cursor-pointer"
+                >
+                  📩 Dispatch Alert to Agency Admin
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAssignmentTrack("FIELD")}
+                  className="bg-transparent border border-[#ffffff33] hover:border-[#5fd18a] text-[#5fd18a] hover:text-white px-5 py-3 rounded-[3px] text-[12.5px] font-medium cursor-pointer"
+                >
+                  (Demo Override: Assign FIELD Track)
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* ============ OFF-01: STATION ACTIVATION & PIN ============ */}
+            {screen === "PIN" && (
           <div className="min-h-[80vh] flex items-center justify-center p-6 relative">
             <div className="max-w-md w-full text-center relative z-10">
               <div className="inline-flex items-center gap-2 border border-[#1B733955] bg-[#1B73391a] px-3.5 py-1.5 rounded-[2px] text-[11px] font-semibold tracking-[0.12em] text-[#5fd18a] font-heading">
@@ -471,6 +570,32 @@ function StationContent() {
                     <div className="font-heading font-semibold text-[15px] text-white mt-0.5">
                       {agencyParam}
                     </div>
+                  </div>
+
+                  {/* Read-Only Assignment Track Display & Flag Correction */}
+                  <div className="mt-4 p-3 bg-[#17201a] border border-[#ffffff1a] rounded-[4px]">
+                    <div className="text-[10px] tracking-[0.12em] text-[#8a908c] uppercase font-heading font-semibold">
+                      ASSIGNMENT TRACK (POSTING RECORD)
+                    </div>
+                    <div className="flex items-center justify-between mt-1.5 flex-wrap gap-2">
+                      <span className={`px-2.5 py-1 text-[11px] font-bold tracking-wider rounded-[2px] uppercase ${
+                        assignmentTrack === "FIELD" ? "bg-[#1B7339] text-white" :
+                        assignmentTrack === "DESK" ? "bg-[#2563eb] text-white" :
+                        "bg-[#d97706] text-white"
+                      }`}>
+                        {assignmentTrack === "FIELD" ? "🛡️ FIELD DUTY TRACK" : assignmentTrack === "DESK" ? "🏢 DESK & CUSTODY TRACK" : "🔄 DUAL ROTATIONAL TRACK"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowTrackCorrectionModal(true)}
+                        className="text-[11.5px] text-[#5fd18a] hover:underline bg-transparent border-0 cursor-pointer font-medium"
+                      >
+                        Flag Track as Incorrect ➔
+                      </button>
+                    </div>
+                    <p className="text-[10.5px] text-[#6c736e] mt-1.5 italic">
+                      Track is set by Agency Admin from official posting records. Cannot be self-edited during intake.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -1471,6 +1596,8 @@ function StationContent() {
             </div>
           </div>
         )}
+          </>
+        )}
       </main>
 
       {/* APPEAL MODAL */}
@@ -1506,6 +1633,63 @@ function StationContent() {
                 Cancel
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* TRACK CORRECTION REQUEST MODAL */}
+      {showTrackCorrectionModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-[#121814] border border-[#5fd18a55] rounded-[6px] max-w-md w-full p-7 text-white relative shadow-2xl">
+            <h3 className="font-heading font-bold text-xl text-white flex items-center gap-2">
+              <span>🚩</span> Flag Track as Incorrect
+            </h3>
+            <p className="text-[13px] text-[#a7ada9] mt-2 leading-relaxed">
+              Under Section 3 Clinical Governance, officers cannot self-edit their assigned evaluation track. If your official posting has changed, submit a note below to notify your Agency Administrator.
+            </p>
+            
+            <div className="mt-4 p-3 bg-[#0c110e] border border-[#ffffff1a] rounded-[3px] text-[12px] space-y-1">
+              <div>• <strong>Current Registered Track:</strong> <span className="text-[#5fd18a] font-bold">{assignmentTrack}</span></div>
+              <div>• <strong>Officer:</strong> {officerNameParam} ({serviceNoParam})</div>
+            </div>
+
+            {trackCorrectionSent ? (
+              <div className="mt-4 p-4 bg-[#1B733926] border border-[#1B7339] rounded-[3px] text-center text-[13px] text-[#5fd18a]">
+                ✓ Correction request submitted to {agencyParam} Admin. Your intake will proceed under your registered track for this session.
+              </div>
+            ) : (
+              <>
+                <textarea
+                  value={trackCorrectionNote}
+                  onChange={(e) => setTrackCorrectionNote(e.target.value)}
+                  placeholder="e.g., I was reassigned from Desk Duty to Field Checkpoint Duty last week..."
+                  className="w-full mt-4 min-h-[90px] bg-[#0d1210] text-white border border-[#ffffff26] rounded-[3px] p-3 text-[13.5px] focus:outline-none focus:border-[#5fd18a]"
+                />
+                <div className="flex gap-3 mt-5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTrackCorrectionSent(true);
+                      setTimeout(() => {
+                        setShowTrackCorrectionModal(false);
+                        setTrackCorrectionSent(false);
+                        setTrackCorrectionNote("");
+                      }, 2000);
+                    }}
+                    className="flex-1 bg-[#1B7339] text-white p-3 font-semibold text-[13.5px] rounded-[2px] cursor-pointer"
+                  >
+                    Submit Note to Admin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowTrackCorrectionModal(false)}
+                    className="bg-transparent border border-[#ffffff26] text-[#cdd2ce] p-3 text-[13px] rounded-[2px] cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
