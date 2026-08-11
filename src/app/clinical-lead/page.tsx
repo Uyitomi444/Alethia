@@ -149,7 +149,7 @@ const READONLY_SURVEY = [
   {
     name: "Emotional Regulation",
     items: [
-      { q: "I feel in control of my reactions under stress.", a: "Agree" },
+      { q: "I feel in control of my reactions under stress.", a: "Yes" },
       { q: "I have felt overwhelmed in the past 30 days.", a: "Sometimes" },
     ],
   },

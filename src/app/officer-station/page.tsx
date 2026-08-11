@@ -945,9 +945,25 @@ function StationContent() {
               {/* Response Options */}
               <div className="flex flex-col gap-2.5 mt-8">
                 {(BASELINE_SLOTS[bIndex].itemFormat === "TRUE_FALSE"
-                  ? ["True", "False"]
+                  ? (selectedLang === "pcm"
+                      ? ["True", "False"]
+                      : selectedLang === "yo"
+                      ? ["Òótọ́", "Èké"]
+                      : selectedLang === "ha"
+                      ? ["Gaskiya", "Karya"]
+                      : selectedLang === "ig"
+                      ? ["Eziokwu", "Asị"]
+                      : ["True", "False"])
                   : BASELINE_SLOTS[bIndex].itemFormat === "THREE_POINT_LIKERT"
-                  ? ["Agree", "Neutral", "Disagree"]
+                  ? (selectedLang === "pcm"
+                      ? ["Yes", "No", "Sometimes"]
+                      : selectedLang === "yo"
+                      ? ["Bẹ́ẹ̀ ni", "Bẹ́ẹ̀ kọ́", "Nígbà míràn"]
+                      : selectedLang === "ha"
+                      ? ["E-e", "A'a", "Wani lokaci"]
+                      : selectedLang === "ig"
+                      ? ["Ee", "Mba", "Mgbe ụfọdụ"]
+                      : ["Yes", "No", "Sometimes"])
                   : ["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]
                 ).map((opt, idx) => {
                   const selected = baselineAnswers[bIndex] === idx;
