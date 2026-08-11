@@ -140,6 +140,12 @@ function StationContent() {
   const [qIndex, setQIndex] = useState(0);
   const [surveyAnswers, setSurveyAnswers] = useState<Record<number, number>>({});
 
+  useEffect(() => {
+    setBIndex(0);
+    setSjtIndex(0);
+    setQIndex(0);
+  }, [assignmentTrack]);
+
   // OFF-05 Voice State
   const [isRecording, setIsRecording] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
@@ -944,14 +950,14 @@ function StationContent() {
               <div className="flex flex-col gap-2.5 mt-8">
                 {(BASELINE_SLOTS[bIndex].itemFormat === "TRUE_FALSE"
                   ? (selectedLang === "pcm"
-                      ? ["True", "False"]
+                      ? ["Yes", "No"]
                       : selectedLang === "yo"
-                      ? ["Òótọ́", "Èké"]
+                      ? ["Bẹ́ẹ̀ ni", "Bẹ́ẹ̀ kọ́"]
                       : selectedLang === "ha"
-                      ? ["Gaskiya", "Karya"]
+                      ? ["E-e", "A'a"]
                       : selectedLang === "ig"
-                      ? ["Eziokwu", "Asị"]
-                      : ["True", "False"])
+                      ? ["Ee", "Mba"]
+                      : ["Yes", "No"])
                   : (selectedLang === "pcm"
                       ? ["Yes", "No", "Sometimes"]
                       : selectedLang === "yo"
