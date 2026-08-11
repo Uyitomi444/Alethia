@@ -250,7 +250,7 @@ export default function OfficerIntakePortal() {
             {/* LIKERT 5 */}
             {q.type === "likert_5" && (
               <div className="flex flex-col sm:flex-row gap-2 justify-between">
-                {["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"].map((label, idx) => (
+                {["Yes", "No", "Sometimes"].map((label, idx) => (
                   <button
                     key={idx}
                     onClick={() => setSelfReportAnswers({ ...selfReportAnswers, [q.id]: idx })}

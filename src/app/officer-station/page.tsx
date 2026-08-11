@@ -50,11 +50,9 @@ const QUESTIONS = [
 ];
 
 const LIKERT_OPTIONS = [
-  "Strongly Disagree",
-  "Disagree",
-  "Neutral",
-  "Agree",
-  "Strongly Agree",
+  "Yes",
+  "No",
+  "Sometimes",
 ];
 
 const CONSENT_TEXTS = [
@@ -954,8 +952,7 @@ function StationContent() {
                       : selectedLang === "ig"
                       ? ["Eziokwu", "Asị"]
                       : ["True", "False"])
-                  : BASELINE_SLOTS[bIndex].itemFormat === "THREE_POINT_LIKERT"
-                  ? (selectedLang === "pcm"
+                  : (selectedLang === "pcm"
                       ? ["Yes", "No", "Sometimes"]
                       : selectedLang === "yo"
                       ? ["Bẹ́ẹ̀ ni", "Bẹ́ẹ̀ kọ́", "Nígbà míràn"]
@@ -964,7 +961,6 @@ function StationContent() {
                       : selectedLang === "ig"
                       ? ["Ee", "Mba", "Mgbe ụfọdụ"]
                       : ["Yes", "No", "Sometimes"])
-                  : ["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]
                 ).map((opt, idx) => {
                   const selected = baselineAnswers[bIndex] === idx;
                   return (
