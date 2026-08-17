@@ -987,7 +987,7 @@ function StationContent() {
                         }`}
                       >
                         {BASELINE_SLOTS[bIndex].itemFormat === "TRUE_FALSE"
-                          ? idx === 0 ? "T" : "F"
+                          ? idx === 0 ? "Y" : "N"
                           : idx + 1}
                       </span>
                       <span className="text-[15px] font-medium">{opt}</span>
