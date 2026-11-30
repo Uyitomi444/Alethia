@@ -3,220 +3,251 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 
 type NavTab = "checkin" | "hall";
 
+type HallStationStatus = "Idle" | "PIN Entry" | "In Questionnaire";
+
+interface HallStation {
+  id: string;
+  label: string;
+  registered: boolean;
+  status: HallStationStatus;
+  sessionId: string | null;
+  officer: string | null;
+  svc: string | null;
+  since: string | null;
+}
+
 interface Candidate {
+  id: string;
   name: string;
   rank: string;
-  svc: string;
-  agency: string;
-  window: string;
+  badge: string;
+  unit: string;
+  agency: string | null;
+  status: "scheduled" | "in_progress";
 }
 
-const ROSTER: Candidate[] = [
-  {
-    name: "Insp. A. Bello",
-    rank: "Inspector",
-    svc: "NPF/AR/118432",
-    agency: "Nigeria Police Force",
-    window: "21 Jul 2026, 13:00–16:00 WAT",
-  },
-  {
-    name: "Sgt. O. Chukwu",
-    rank: "Sergeant",
-    svc: "NPF/AR/204918",
-    agency: "Nigeria Police Force",
-    window: "21 Jul 2026, 13:00–16:00 WAT",
-  },
-  {
-    name: "Cpl. E. Danjuma",
-    rank: "Corporal",
-    svc: "NSCDC/FCT/88319",
-    agency: "Civil Defence Corps",
-    window: "21 Jul 2026, 14:00–17:00 WAT",
-  },
-  {
-    name: "Sub-Insp. M. Suleiman",
-    rank: "Sub-Inspector",
-    svc: "NPF/AR/301294",
-    agency: "Nigeria Police Force",
-    window: "21 Jul 2026, 14:00–17:00 WAT",
-  },
-];
-
-type StationStatus =
-  | "Idle"
-  | "PIN Entry"
-  | "In Questionnaire"
-  | "Voice Recording"
-  | "Syncing Payload"
-  | "Completed"
-  | "Offline / Disconnected";
-
-interface StationItem {
-  id: string;
-  officer: string;
-  svc: string;
-  status: StationStatus;
-  elapsed: string;
+interface Me {
+  fullName: string;
+  centerName: string | null;
 }
 
-const INITIAL_STATIONS: StationItem[] = [
-  { id: "PC-01", officer: "Sgt. O. Chukwu", svc: "NPF/22103", status: "Completed", elapsed: "04:12" },
-  { id: "PC-02", officer: "Insp. F. Yusuf", svc: "NSCDC/8841", status: "In Questionnaire", elapsed: "18:40" },
-  { id: "PC-03", officer: "ASP T. Adeyemi", svc: "NPF/55210", status: "Voice Recording", elapsed: "22:05" },
-  { id: "PC-04", officer: "— unassigned —", svc: "—", status: "Idle", elapsed: "—" },
-  { id: "PC-05", officer: "Cpl. M. Danjuma", svc: "NPF/91002", status: "PIN Entry", elapsed: "31:50" },
-  { id: "PC-06", officer: "Sgt. K. Eze", svc: "NSCDC/3341", status: "Syncing Payload", elapsed: "09:16" },
-  { id: "PC-07", officer: "Insp. B. Okoro", svc: "NPF/12209", status: "In Questionnaire", elapsed: "18:40" },
-  { id: "PC-08", officer: "— unassigned —", svc: "—", status: "Idle", elapsed: "—" },
-  { id: "PC-09", officer: "DSP R. Lawal", svc: "DSS/4471", status: "Offline / Disconnected", elapsed: "Last ping 47s ago" },
-  { id: "PC-10", officer: "Sgt. A. Ibrahim", svc: "NPF/70012", status: "Voice Recording", elapsed: "22:05" },
-  { id: "PC-11", officer: "Insp. C. Nwosu", svc: "NPF/28810", status: "Completed", elapsed: "04:12" },
-  { id: "PC-12", officer: "— unassigned —", svc: "—", status: "Idle", elapsed: "—" },
-];
+const CANDIDATE_STATUS_LABEL: Record<Candidate["status"], string> = {
+  scheduled: "Scheduled",
+  in_progress: "In progress",
+};
+
+function elapsedSince(iso: string | null): string {
+  if (!iso) return "—";
+  const secs = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  return `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
+}
+
+async function fetchJson(url: string, init?: RequestInit) {
+  const res = await fetch(url, init);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
 
 export default function ProctorPortalPage() {
   const router = useRouter();
   const [tab, setTab] = useState<NavTab>("checkin");
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  // Server data
+  const [me, setMe] = useState<Me | null>(null);
+  const [stations, setStations] = useState<HallStation[]>([]);
+  const [officers, setOfficers] = useState<Candidate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+
+  const loadCenter = useCallback(async () => {
+    try {
+      const d = await fetchJson("/api/proctor/stations");
+      setStations(d.stations);
+      setOfficers(d.candidates);
+      setLoadError("");
+    } catch (err) {
+      setLoadError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchJson("/api/auth/me")
+      .then((d) => setMe(d.user))
+      .catch((err) => setLoadError((err as Error).message));
+    const first = setTimeout(loadCenter, 0);
+    const interval = setInterval(loadCenter, 10000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(interval);
+    };
+  }, [loadCenter]);
 
   // Check-In State
   const [search, setSearch] = useState("");
   const [searchError, setSearchError] = useState("");
   const [match, setMatch] = useState<Candidate | null>(null);
   const [selectedStation, setSelectedStation] = useState("");
+  const [issuing, setIssuing] = useState(false);
 
   // PIN Modal State
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [issuedPin, setIssuedPin] = useState("");
   const [issuedStation, setIssuedStation] = useState("");
+  const [issuedFor, setIssuedFor] = useState("");
 
-  // Hall Monitoring State
-  const [stations, setStations] = useState<StationItem[]>(INITIAL_STATIONS);
+  // Menu Open State in Hall
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
 
   // Recovery Modal State
   const [recoveryOpen, setRecoveryOpen] = useState(false);
-  const [recoveryStation, setRecoveryStation] = useState<StationItem | null>(null);
+  const [recoveryStation, setRecoveryStation] = useState<HallStation | null>(null);
   const [recoveryTarget, setRecoveryTarget] = useState("");
-  const [recoveryOption, setRecoveryOption] = useState<"A" | "B">("A");
 
-  // Search Function
+  // Workstation Registration State
+  const [registerModalOpen, setRegisterModalOpen] = useState(false);
+  const [selectedWorkstationId, setSelectedWorkstationId] = useState("");
+  const [registerLoading, setRegisterLoading] = useState(false);
+  const [registerSuccessMsg, setRegisterSuccessMsg] = useState("");
+  const [registerErrorMsg, setRegisterErrorMsg] = useState("");
+  const [registeredBanner, setRegisteredBanner] = useState("");
+  const centerWorkstations = stations;
+
+  const handleRegisterPC = async () => {
+    if (!selectedWorkstationId) return;
+    setRegisterLoading(true);
+    setRegisterErrorMsg("");
+    setRegisterSuccessMsg("");
+    try {
+      const data = await fetchJson("/api/proctor/register-workstation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workstationId: selectedWorkstationId }),
+      });
+      const msg = `This PC is now registered as ${data.workstation.label}.`;
+      setRegisterSuccessMsg(msg);
+      setRegisteredBanner(msg);
+      loadCenter();
+    } catch (err) {
+      setRegisterErrorMsg((err as Error).message || "Failed to register this PC.");
+    } finally {
+      setRegisterLoading(false);
+    }
+  };
+
+  const idleStationsList = stations.filter((s) => s.status === "Idle");
+  const stationLabel = (id: string) => stations.find((s) => s.id === id)?.label ?? id;
+
   const handleSearch = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const q = search.trim().toLowerCase();
     if (!q) {
-      setSearchError("Enter a badge/service number or NIN to search.");
+      setSearchError("Enter a badge/service number or name to search.");
       setMatch(null);
       return;
     }
     setSearchError("");
-    const found = ROSTER.find(
-      (c) =>
-        c.svc.toLowerCase().includes(q) ||
-        c.name.toLowerCase().includes(q) ||
-        c.agency.toLowerCase().includes(q)
+    const found = officers.find(
+      (c) => c.badge.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
     );
     if (found) {
       setMatch(found);
     } else {
-      // Default to Insp. A. Bello for demo if search query typed
-      setMatch({
-        name: search.includes(" ") ? search : `Insp. ${search.toUpperCase()}`,
-        rank: "Inspector",
-        svc: q.startsWith("npf") || q.startsWith("nscdc") ? q.toUpperCase() : "NPF/AR/118432",
-        agency: "Nigeria Police Force",
-        window: "21 Jul 2026, 13:00–16:00 WAT",
-      });
+      setSearchError("No scheduled officer found with that service number or name.");
+      setMatch(null);
     }
   };
 
-  const handleGeneratePin = () => {
+  const issuePin = async (officer: Candidate | { id: string; name: string }, workstationId: string) => {
+    setIssuing(true);
+    setActionError("");
+    try {
+      const d = await fetchJson("/api/proctor/stations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ officerId: officer.id, workstationId }),
+      });
+      setIssuedPin(d.pin);
+      setIssuedStation(stationLabel(workstationId));
+      setIssuedFor(officer.name);
+      setPinModalOpen(true);
+      await loadCenter();
+      return true;
+    } catch (err) {
+      setActionError((err as Error).message);
+      return false;
+    } finally {
+      setIssuing(false);
+    }
+  };
+
+  const handleGeneratePin = async () => {
     if (!match || !selectedStation) return;
-    const pin = String(Math.floor(100000 + Math.random() * 900000));
-    setIssuedPin(pin);
-    setIssuedStation(selectedStation);
-    setPinModalOpen(true);
+    if (await issuePin(match, selectedStation)) {
+      setMatch(null);
+      setSelectedStation("");
+      setSearch("");
+    }
   };
 
   const handleLaunchOfficerStation = () => {
-    if (!match) return;
-    const query = new URLSearchParams({
-      stationId: issuedStation || "PC-04",
-      stationName: `Ikeja Verified Center (${issuedStation || "PC-04"})`,
-      officerName: match.name,
-      officerRank: match.rank,
-      serviceNo: match.svc,
-      agency: match.agency,
-    }).toString();
     setPinModalOpen(false);
-    router.push(`/officer-station?${query}`);
+    router.push("/officer-station");
   };
 
-  // Station Actions
-  const handlePauseStation = (id: string) => {
-    setStations((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: "Idle" } : s))
-    );
-    setMenuOpenId(null);
+  const resetStation = async (id: string) => {
+    setActionError("");
+    try {
+      await fetchJson("/api/proctor/stations", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workstationId: id }),
+      });
+      await loadCenter();
+      return true;
+    } catch (err) {
+      setActionError((err as Error).message);
+      return false;
+    }
   };
 
   const handleResetStation = (id: string) => {
-    setStations((prev) =>
-      prev.map((s) =>
-        s.id === id
-          ? { ...s, officer: "— unassigned —", svc: "—", status: "Idle", elapsed: "—" }
-          : s
-      )
-    );
     setMenuOpenId(null);
+    resetStation(id);
   };
 
-  const handleOpenRecovery = (st: StationItem) => {
+  const handleOpenRecovery = (st: HallStation) => {
     setRecoveryStation(st);
     setMenuOpenId(null);
     setRecoveryOpen(true);
   };
 
-  const handleAuthorizeTransfer = () => {
+  const handleAuthorizeTransfer = async () => {
     if (!recoveryStation || !recoveryTarget) return;
-    setStations((prev) =>
-      prev.map((s) => {
-        if (s.id === recoveryTarget) {
-          return {
-            ...s,
-            officer: recoveryStation.officer,
-            svc: recoveryStation.svc,
-            status: "Voice Recording",
-            elapsed: "12:45",
-          };
-        }
-        if (s.id === recoveryStation.id) {
-          return { ...s, officer: "— unassigned —", svc: "—", status: "Idle", elapsed: "—" };
-        }
-        return s;
-      })
-    );
+    const officerSvc = recoveryStation.svc;
+    const officer = officers.find((o) => o.badge === officerSvc);
+    if (!officer) {
+      setActionError("No officer is assigned to this station.");
+      return;
+    }
+    if (await resetStation(recoveryStation.id)) {
+      await issuePin(officer, recoveryTarget);
+    }
     setRecoveryOpen(false);
+    setRecoveryTarget("");
   };
 
-  // Summary Metrics calculation
-  const idleStationsList = stations.filter((s) => s.status === "Idle");
-  const activeCount = stations.filter(
-    (s) =>
-      s.status === "In Questionnaire" ||
-      s.status === "Voice Recording" ||
-      s.status === "PIN Entry"
-  ).length;
-  const syncingCount = stations.filter((s) => s.status === "Syncing Payload").length;
-  const offlineIdleCount = stations.filter(
-    (s) => s.status === "Offline / Disconnected" || s.status === "Idle"
-  ).length;
+  const activeCount = stations.filter((s) => s.status !== "Idle").length;
+  const offlineIdleCount = stations.filter((s) => s.status === "Idle").length;
 
-  const getStatusStyle = (status: StationStatus) => {
+  const getStatusStyle = (status: string) => {
     switch (status) {
       case "Idle":
         return {
@@ -248,169 +279,167 @@ export default function ProctorPortalPage() {
           pillBg: "#1B733914",
           pillBorder: "#1B733940",
           cardBg: "#ffffff",
-          cardBorder: "#1B733955",
-        };
-      case "Syncing Payload":
-        return {
-          pillColor: "#2f6db8",
-          pillBg: "#2f6db814",
-          pillBorder: "#2f6db840",
-          cardBg: "#ffffff",
           cardBorder: "#e2e5e3",
         };
       case "Completed":
         return {
-          pillColor: "#5c635e",
-          pillBg: "#8a908c10",
-          pillBorder: "#8a908c26",
-          cardBg: "#f8f9fa",
+          pillColor: "#5fd18a",
+          pillBg: "#1B733922",
+          pillBorder: "#1B7339",
+          cardBg: "#ffffff",
           cardBorder: "#e2e5e3",
         };
       case "Offline / Disconnected":
         return {
           pillColor: "#8f2c22",
-          pillBg: "#b83a2f18",
-          pillBorder: "#b83a2f55",
-          cardBg: "#b83a2f08",
-          cardBorder: "#b83a2f55",
+          pillBg: "#8f2c2214",
+          pillBorder: "#8f2c2240",
+          cardBg: "#fff8f8",
+          cardBorder: "#f0d5d3",
+        };
+      default:
+        return {
+          pillColor: "#8a908c",
+          pillBg: "#8a908c14",
+          pillBorder: "#8a908c33",
+          cardBg: "#ffffff",
+          cardBorder: "#e2e5e3",
         };
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#121814] flex flex-col lg:flex-row font-sans selection:bg-[#1B7339] selection:text-white">
-      {/* MOBILE TOP BAR */}
-      <div className="lg:hidden bg-[#0d1210] text-[#F8F9FA] px-6 py-4 flex items-center justify-between border-b border-[#ffffff14] sticky top-0 z-40">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setIsSidebarOpen(true)}
-            className="text-white hover:text-[#5fd18a] focus:outline-none p-1 cursor-pointer"
-            aria-label="Open Sidebar"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-          <Image
-            src="/ALETHIA.png"
-            alt="Alethia Logo"
-            width={24}
-            height={24}
-            className="h-6 w-auto object-contain rounded-[2px]"
-          />
-          <span className="font-heading font-bold text-[14px] tracking-[0.1em] text-white">ALETHIA</span>
+    <div className="min-h-screen bg-[#F8F9FA] text-[#121814] flex flex-col font-sans">
+      {/* Top Navigation */}
+      <header className="border-b border-[#e2e5e3] bg-white sticky top-0 z-40">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link href="/" className="flex items-center gap-2.5">
+              <Image
+                src="/ALETHIA.png"
+                alt="Alethia"
+                width={32}
+                height={32}
+                className="h-8 w-auto object-contain rounded-[2px]"
+              />
+              <div>
+                <span className="font-heading font-bold text-[17px] tracking-[0.12em] text-[#121814]">
+                  ALETHIA
+                </span>
+                <span className="text-[10px] tracking-[0.08em] text-[#1B7339] uppercase ml-2 border border-[#1B733940] bg-[#1B733912] px-1.5 py-0.5 rounded-[2px] font-semibold">
+                  CBT Proctor
+                </span>
+              </div>
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => {
+                if (!selectedWorkstationId && stations[0]) setSelectedWorkstationId(stations[0].id);
+                setRegisterSuccessMsg("");
+                setRegisterErrorMsg("");
+                setRegisterModalOpen(true);
+              }}
+              className="text-[12px] font-semibold text-white bg-[#1B7339] hover:bg-[#12562b] px-3.5 py-1.5 rounded-[2px] transition-colors cursor-pointer flex items-center gap-1.5"
+            >
+              <span>💻</span> Register this PC as a workstation
+            </button>
+            <div className="hidden sm:block text-right">
+              <div className="text-[13px] font-semibold text-[#121814]">{me?.centerName ?? "—"}</div>
+              <div className="text-[10.5px] text-[#6a716c]">Proctor: {me?.fullName ?? "—"}</div>
+            </div>
+            <button
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+                router.push("/auth");
+              }}
+              className="text-[12px] font-medium text-[#6a716c] hover:text-[#121814] px-3 py-1.5 border border-[#c9cdca] rounded-[2px] hover:border-[#121814] transition-colors cursor-pointer bg-transparent"
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
-        <div className="text-[10px] tracking-[0.06em] text-[#8a908c] font-semibold font-heading">
-          PROCTOR PORTAL
+      </header>
+
+      {/* Screen Tabs */}
+      <div className="border-b border-[#e2e5e3] bg-white">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 flex gap-6">
+          <button
+            onClick={() => setTab("checkin")}
+            className={`py-3.5 text-[14px] font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+              tab === "checkin"
+                ? "border-[#1B7339] text-[#1B7339]"
+                : "border-transparent text-[#6a716c] hover:text-[#121814]"
+            }`}
+          >
+            <span>Center Check-In</span>
+          </button>
+          <button
+            onClick={() => setTab("hall")}
+            className={`py-3.5 text-[14px] font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+              tab === "hall"
+                ? "border-[#1B7339] text-[#1B7339]"
+                : "border-transparent text-[#6a716c] hover:text-[#121814]"
+            }`}
+          >
+            <span>Live Hall Monitor</span>
+            <span className="text-[11px] bg-[#1B733914] text-[#1B7339] px-2 py-0.5 rounded-full font-bold">
+              {activeCount} Active
+            </span>
+          </button>
         </div>
       </div>
 
-      {/* SIDEBAR BACKDROP */}
-      {isSidebarOpen && (
-        <div
-          onClick={() => setIsSidebarOpen(false)}
-          className="lg:hidden fixed inset-0 z-45 bg-black/60 backdrop-blur-xs"
-        />
-      )}
-
-      {/* SIDEBAR */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 w-[230px] bg-[#0d1210] text-[#F8F9FA] p-5 flex flex-col gap-1 transition-transform duration-250 ease-in-out lg:static lg:translate-x-0 ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="flex items-center justify-between pb-5 border-b border-[#ffffff14]">
-          <Link href="/" className="flex items-center gap-2.5">
-            <Image
-              src="/ALETHIA.png"
-              alt="Alethia Logo"
-              width={28}
-              height={28}
-              className="h-7 w-auto object-contain shrink-0 rounded-[2px]"
-            />
-            <div className="leading-snug">
-              <div className="font-heading font-bold text-[14px] tracking-[0.1em] text-white">
-                ALETHIA
-              </div>
-              <div className="text-[9.5px] tracking-[0.08em] text-[#8a908c]">
-                PROCTOR PORTAL
-              </div>
-            </div>
-          </Link>
-          <button
-            onClick={() => setIsSidebarOpen(false)}
-            className="lg:hidden text-[#8a908c] hover:text-white focus:outline-none text-xl p-1 cursor-pointer"
-          >
-            &times;
-          </button>
-        </div>
-
-        <div className="mt-6 space-y-1">
-          <button
-            onClick={() => {
-              setTab("checkin");
-              setIsSidebarOpen(false);
-            }}
-            className={`w-full text-left p-3 rounded-[2px] font-heading font-semibold text-[13px] border-l-2 transition-all cursor-pointer ${
-              tab === "checkin"
-                ? "bg-[#1B733918] border-[#1B7339] text-[#F8F9FA]"
-                : "bg-transparent border-transparent text-[#a7ada9] hover:text-white hover:bg-white/5"
-            }`}
-          >
-            <div className={`text-[10.5px] tracking-[0.08em] ${tab === "checkin" ? "text-[#5fd18a]" : "text-[#5c635e]"}`}>
-              PRC-01
-            </div>
-            <div className="mt-0.5">Center Check-In</div>
-          </button>
-
-          <button
-            onClick={() => {
-              setTab("hall");
-              setIsSidebarOpen(false);
-            }}
-            className={`w-full text-left p-3 rounded-[2px] font-heading font-semibold text-[13px] border-l-2 transition-all cursor-pointer ${
-              tab === "hall"
-                ? "bg-[#1B733918] border-[#1B7339] text-[#F8F9FA]"
-                : "bg-transparent border-transparent text-[#a7ada9] hover:text-white hover:bg-white/5"
-            }`}
-          >
-            <div className={`text-[10.5px] tracking-[0.08em] ${tab === "hall" ? "text-[#5fd18a]" : "text-[#5c635e]"}`}>
-              PRC-02
-            </div>
-            <div className="mt-0.5">Live Hall Monitor</div>
-          </button>
-        </div>
-
-        <div className="mt-auto pt-4 border-t border-[#ffffff14] text-[11px] text-[#5c635e] leading-relaxed">
-          Ikeja Verified Center<br />
-          center_id: <span className="text-[#8a908c] font-mono">LAG-04</span><br />
-          role: <span className="text-[#8a908c]">CENTER_PROCTOR</span>
-        </div>
-      </aside>
-
-      {/* MAIN CONTENT AREA */}
-      <main className="flex-1 min-w-0">
-        {/* ============ PRC-01: CANDIDATE VERIFICATION & CHECK-IN ============ */}
+      {/* Main Content */}
+      <main className="flex-1 max-w-[1320px] w-full mx-auto">
+        {(loadError || actionError) && (
+          <div role="alert" className="mx-6 sm:mx-10 mt-6 p-3 border border-[#b83a2f40] bg-[#b83a2f14] text-[#8f2c22] text-[13px] rounded-[2px] flex items-center justify-between gap-3">
+            <span>{loadError ? `Could not load center data: ${loadError}` : actionError}</span>
+            {loadError && (
+              <button onClick={loadCenter} className="text-[12px] font-semibold underline cursor-pointer bg-transparent border-none">
+                Retry
+              </button>
+            )}
+          </div>
+        )}
+        {registeredBanner && (
+          <div role="status" className="mx-6 sm:mx-10 mt-6 p-3 border border-[#1B733940] bg-[#1B733914] text-[#1B7339] text-[13px] font-semibold rounded-[2px] flex items-center justify-between gap-3">
+            <span>✓ {registeredBanner}</span>
+            <button onClick={() => setRegisteredBanner("")} className="text-[12px] underline cursor-pointer bg-transparent border-none text-[#1B7339]">
+              Dismiss
+            </button>
+          </div>
+        )}
+        {loading && !loadError && (
+          <div className="mx-6 sm:mx-10 mt-6 text-[13px] text-[#6a716c]">Loading center data…</div>
+        )}
+        {/* ======================================================== */}
+        {/* TAB 1: CENTER CHECK-IN                                   */}
+        {/* ======================================================== */}
         {tab === "checkin" && (
-          <div className="max-w-[960px] mx-auto p-8 lg:p-10">
+          <div className="p-6 sm:p-10 max-w-2xl mx-auto">
             <div className="text-[11px] tracking-[0.16em] text-[#1B7339] font-semibold font-heading uppercase">
-              PRC-01 &middot; CANDIDATE VERIFICATION
+              PRC-01 &middot; CANDIDATE INTAKE
             </div>
-            <h1 className="font-heading font-bold text-3xl text-[#121814] mt-2 tracking-[-0.01em]">
+            <h1 className="font-heading font-bold text-3xl text-[#121814] mt-2">
               Center Check-In
             </h1>
+            <p className="text-[13.5px] text-[#6a716c] mt-1.5 leading-relaxed">
+              Search the scheduled cohort by service number or name to assign an available workstation.
+            </p>
 
             <form onSubmit={handleSearch} className="flex gap-2.5 mt-6">
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Enter Service/Badge Number or NIN — e.g. NPF/AR/118432"
-                className="flex-1 bg-white border border-[#c9cdca] rounded-[2px] px-4 py-3.5 text-[14px] focus:outline-none focus:border-[#1B7339] text-[#121814]"
+                placeholder="Enter Service/Badge Number — e.g. NPF/AR/301294"
+                className="flex-1 bg-white border border-[#c9cdca] rounded-[2px] px-4 py-3 text-[14px] focus:outline-none focus:border-[#1B7339] text-[#121814]"
               />
               <button
                 type="submit"
-                className="bg-[#121814] hover:bg-black text-white px-6 py-3.5 rounded-[2px] font-semibold text-[14px] transition-colors cursor-pointer"
+                className="bg-[#121814] hover:bg-black text-white px-6 py-3 rounded-[2px] font-semibold text-[14px] transition-colors cursor-pointer"
               >
                 Search Roster
               </button>
@@ -420,11 +449,45 @@ export default function ProctorPortalPage() {
               <div className="mt-3 text-[13px] text-[#8f2c22] font-medium">{searchError}</div>
             )}
 
-            {/* CANDIDATE MATCH CARD */}
+            {/* Quick-Pick Scheduled Roster */}
+            {!match && (
+              <div className="mt-8 pt-6 border-t border-[#e2e5e3]">
+                <div className="text-[11px] font-semibold text-[#6a716c] uppercase tracking-wider mb-3">
+                  Scheduled Candidates in Cohort (Click to Check In):
+                </div>
+                <div className="space-y-2">
+                  {!loading && !loadError && officers.length === 0 && (
+                    <div className="text-[12.5px] text-[#8a908c] italic">No scheduled candidates for this center.</div>
+                  )}
+                  {officers.map((off) => (
+                      <div
+                        key={off.id}
+                        onClick={() => {
+                          setMatch(off);
+                          setSearch(off.badge);
+                        }}
+                        className="p-3 bg-white border border-[#e2e5e3] hover:border-[#1B7339] rounded-[2px] flex items-center justify-between cursor-pointer transition-colors"
+                      >
+                        <div>
+                          <div className="text-[13.5px] font-semibold text-[#121814]">{off.name}</div>
+                          <div className="text-[11px] text-[#6a716c]">{off.rank} &bull; {off.badge} &bull; {off.unit}</div>
+                        </div>
+                        <span className={`text-[11.5px] px-2 py-0.5 rounded font-semibold ${
+                          off.status === "in_progress" ? "bg-[#b8791f1f] text-[#b8791f]" : "bg-[#1B733912] text-[#1B7339]"
+                        }`}>
+                          {CANDIDATE_STATUS_LABEL[off.status]}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* Candidate Match Card */}
             {match && (
               <div className="bg-white border border-[#e2e5e3] rounded-[4px] mt-6 overflow-hidden shadow-sm">
-                <div className="flex gap-5 p-7 border-b border-[#e2e5e3] items-start">
-                  <div className="w-[76px] h-[76px] shrink-0 rounded-[3px] bg-gradient-to-br from-[#f1f3f2] to-[#f8f9fa] border border-[#e2e5e3] flex items-center justify-center text-[9px] text-[#9aa19c] font-heading tracking-wider">
+                <div className="flex gap-5 p-6 border-b border-[#e2e5e3] items-start">
+                  <div className="w-16 h-16 shrink-0 rounded-[2px] bg-[#f1f3f2] border border-[#e2e5e3] flex items-center justify-center text-[10px] text-[#6a716c] font-heading font-bold">
                     PHOTO
                   </div>
                   <div className="flex-1">
@@ -432,15 +495,18 @@ export default function ProctorPortalPage() {
                       {match.name}
                     </h2>
                     <div className="text-[13px] text-[#6a716c] mt-1">
-                      {match.rank} &bull; {match.svc} &bull; {match.agency}
+                      {match.rank} &bull; {match.badge}{match.agency ? <> &bull; {match.agency}</> : null}
                     </div>
-                    <div className="mt-2.5 inline-flex items-center gap-2 text-[12px] text-[#1B7339] bg-[#1B733912] border border-[#1B733940] px-3 py-1.5 rounded-[2px] font-semibold">
-                      Scheduled window: {match.window}
+                    <div className="text-[12px] text-[#6a716c] mt-0.5">
+                      Unit: {match.unit}
+                    </div>
+                    <div className="mt-2.5 inline-flex items-center gap-2 text-[11.5px] text-[#1B7339] bg-[#1B733912] border border-[#1B733940] px-3 py-1 rounded-[2px] font-semibold">
+                      Current Status: {CANDIDATE_STATUS_LABEL[match.status]}
                     </div>
                   </div>
                 </div>
 
-                <div className="p-7">
+                <div className="p-6">
                   <label className="block text-[11px] tracking-[0.1em] text-[#6a716c] font-semibold uppercase mb-2">
                     ASSIGN WORKSTATION
                   </label>
@@ -449,24 +515,24 @@ export default function ProctorPortalPage() {
                     onChange={(e) => setSelectedStation(e.target.value)}
                     className="w-full bg-white border border-[#c9cdca] rounded-[2px] p-3 text-[14px] text-[#121814] cursor-pointer focus:outline-none focus:border-[#1B7339]"
                   >
-                    <option value="">Select an available station...</option>
+                    <option value="">Select an available workstation...</option>
                     {idleStationsList.map((st) => (
                       <option key={st.id} value={st.id}>
-                        {st.id} (Idle Workstation)
+                        {st.label} (Idle Workstation)
                       </option>
                     ))}
                   </select>
 
                   <button
                     onClick={handleGeneratePin}
-                    disabled={!selectedStation}
-                    className={`w-full mt-5 p-4 rounded-[2px] font-semibold text-[15px] transition-colors ${
+                    disabled={!selectedStation || issuing}
+                    className={`w-full mt-5 p-3.5 rounded-[2px] font-semibold text-[14.5px] transition-colors ${
                       selectedStation
                         ? "bg-[#1B7339] hover:bg-[#12562b] text-white cursor-pointer"
-                        : "bg-[#ffffff1a] text-[#8a908c] border border-[#c9cdca] cursor-not-allowed"
+                        : "bg-[#f1f3f2] text-[#8a908c] border border-[#c9cdca] cursor-not-allowed"
                     }`}
                   >
-                    Verify Identity &amp; Generate Access PIN
+                    {issuing ? "Generating PIN…" : <>Verify Identity &amp; Generate Access PIN</>}
                   </button>
                 </div>
               </div>
@@ -474,50 +540,46 @@ export default function ProctorPortalPage() {
           </div>
         )}
 
-        {/* ============ PRC-02: LIVE HALL MONITORING ============ */}
+        {/* ======================================================== */}
+        {/* TAB 2: LIVE HALL MONITORING                              */}
+        {/* ======================================================== */}
         {tab === "hall" && (
-          <div className="p-8 lg:p-10">
+          <div className="p-6 sm:p-10">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="text-[11px] tracking-[0.16em] text-[#1B7339] font-semibold font-heading uppercase">
                   PRC-02 &middot; LIVE HALL MONITORING
                 </div>
                 <h1 className="font-heading font-bold text-3xl text-[#121814] mt-2 tracking-[-0.01em]">
-                  Ikeja Testing Hall
+                  {me?.centerName ?? "Testing Hall"}
                 </h1>
               </div>
 
               <div className="flex items-center gap-2 text-[11.5px] font-semibold text-[#1B7339] border border-[#1B733955] bg-[#1B733912] px-3.5 py-2 rounded-[2px] font-heading">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#1B7339] animate-pulse" />
-                LIVE &middot; center:LAG-04:stations
+                LIVE &middot; refreshes every 10s
               </div>
             </div>
 
-            {/* Hall Summary Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-[1px] bg-[#e2e5e3] border border-[#e2e5e3] rounded-[3px] overflow-hidden mt-6">
-              <div className="bg-white p-4.5">
+            {/* Hall Summary Stats (WITHOUT Syncing - 3 cards) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-[1px] bg-[#e2e5e3] border border-[#e2e5e3] rounded-[3px] overflow-hidden mt-6">
+              <div className="bg-white p-5">
                 <div className="font-heading font-bold text-3xl text-[#121814]">
                   {stations.length}
                 </div>
-                <div className="text-[12px] text-[#6a716c] mt-1">Total Stations</div>
+                <div className="text-[12px] text-[#6a716c] mt-1 uppercase font-semibold">Total Workstations</div>
               </div>
-              <div className="bg-white p-4.5">
+              <div className="bg-white p-5">
                 <div className="font-heading font-bold text-3xl text-[#1B7339]">
                   {activeCount}
                 </div>
-                <div className="text-[12px] text-[#6a716c] mt-1">Active Sessions</div>
+                <div className="text-[12px] text-[#6a716c] mt-1 uppercase font-semibold">Active Sessions</div>
               </div>
-              <div className="bg-white p-4.5">
-                <div className="font-heading font-bold text-3xl text-[#2f6db8]">
-                  {syncingCount}
-                </div>
-                <div className="text-[12px] text-[#6a716c] mt-1">Syncing Sessions</div>
-              </div>
-              <div className="bg-white p-4.5">
-                <div className="font-heading font-bold text-3xl text-[#8f2c22]">
+              <div className="bg-white p-5">
+                <div className="font-heading font-bold text-3xl text-[#6a716c]">
                   {offlineIdleCount}
                 </div>
-                <div className="text-[12px] text-[#6a716c] mt-1">Offline / Idle</div>
+                <div className="text-[12px] text-[#6a716c] mt-1 uppercase font-semibold">Offline / Idle</div>
               </div>
             </div>
 
@@ -525,7 +587,7 @@ export default function ProctorPortalPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 mt-6">
               {stations.map((st) => {
                 const style = getStatusStyle(st.status);
-                const isOffline = st.status === "Offline / Disconnected";
+                const isOffline = false;
                 const isMenuOpen = menuOpenId === st.id;
 
                 return (
@@ -538,7 +600,10 @@ export default function ProctorPortalPage() {
                   >
                     <div className="flex justify-between items-start">
                       <span className="font-heading font-bold text-[15px] text-[#121814]">
-                        {st.id}
+                        {st.label}
+                        {!st.registered && (
+                          <span className="ml-2 text-[10px] font-semibold text-[#b8791f]">UNREGISTERED</span>
+                        )}
                       </span>
                       <button
                         onClick={() => setMenuOpenId(isMenuOpen ? null : st.id)}
@@ -548,62 +613,45 @@ export default function ProctorPortalPage() {
                       </button>
                     </div>
 
-                    <div className="text-[12.5px] text-[#4a514c] mt-2 min-h-[32px] font-medium leading-snug">
-                      {st.officer}
-                    </div>
-
-                    <div
-                      className="inline-flex items-center gap-1.5 mt-2.5 text-[11px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-[2px]"
-                      style={{
-                        color: style.pillColor,
-                        backgroundColor: style.pillBg,
-                        border: `1px solid ${style.pillBorder}`,
-                      }}
-                    >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: style.pillColor }}
-                      />
-                      {st.status}
-                    </div>
-
-                    {/* Audio Meters for Voice Recording */}
-                    {st.status === "Voice Recording" && (
-                      <div className="h-5 mt-2.5 flex items-center gap-0.5">
-                        {Array.from({ length: 16 }).map((_, idx) => (
-                          <span
-                            key={idx}
-                            className="flex-1 h-full bg-[#1B7339] rounded-[1px] animate-pulse"
-                          />
-                        ))}
+                    <div className="mt-3">
+                      <div className="text-[13px] font-semibold text-[#121814] truncate">
+                        {st.officer ?? "— unassigned —"}
                       </div>
-                    )}
-
-                    <div className="flex justify-between items-center mt-3 text-[11px] text-[#8a908c]">
-                      <span>{st.elapsed}</span>
-                      <span>{st.svc}</span>
+                      <div className="text-[11px] font-mono text-[#6a716c] mt-0.5">
+                        {st.svc ?? "—"}
+                      </div>
                     </div>
 
-                    {/* Station Menu Dropdown */}
+                    <div className="mt-3.5 pt-3 border-t border-[#e2e5e3] flex items-center justify-between">
+                      <span
+                        className="px-2 py-0.5 rounded-[2px] text-[10.5px] font-semibold"
+                        style={{
+                          backgroundColor: style.pillBg,
+                          color: style.pillColor,
+                          border: `1px solid ${style.pillBorder}`,
+                        }}
+                      >
+                        {st.status}
+                      </span>
+                      <span className="text-[11px] font-mono text-[#6a716c]">
+                        {elapsedSince(st.since)}
+                      </span>
+                    </div>
+
+                    {/* Quick Menu */}
                     {isMenuOpen && (
-                      <div className="absolute top-10 right-3 bg-[#121814] border border-[#ffffff1a] rounded-[3px] z-20 min-w-[160px] shadow-xl text-white">
-                        <button
-                          onClick={() => handlePauseStation(st.id)}
-                          className="w-full text-left p-2.5 text-[12.5px] hover:bg-white/10 cursor-pointer bg-transparent border-none text-white font-medium"
-                        >
-                          Pause Session
-                        </button>
+                      <div className="absolute top-10 right-3 bg-white border border-[#c9cdca] rounded-[3px] shadow-lg z-20 py-1 w-36 text-left">
                         <button
                           onClick={() => handleOpenRecovery(st)}
-                          className="w-full text-left p-2.5 text-[12.5px] hover:bg-white/10 cursor-pointer bg-transparent border-t border-[#ffffff14] text-white font-medium"
+                          className="w-full text-left px-3 py-1.5 text-[12px] hover:bg-[#f1f3f2] cursor-pointer bg-transparent border-none text-[#121814]"
                         >
                           Reassign Station
                         </button>
                         <button
                           onClick={() => handleResetStation(st.id)}
-                          className="w-full text-left p-2.5 text-[12.5px] hover:bg-white/10 cursor-pointer bg-transparent border-t border-[#ffffff14] text-[#e8897f] font-medium"
+                          className="w-full text-left px-3 py-1.5 text-[12px] hover:bg-[#f1f3f2] cursor-pointer bg-transparent border-none text-[#8f2c22] font-medium"
                         >
-                          Reset Station
+                          Reset to Idle
                         </button>
                       </div>
                     )}
@@ -611,36 +659,33 @@ export default function ProctorPortalPage() {
                 );
               })}
             </div>
-
-            <p className="text-[11.5px] text-[#8a908c] mt-5">
-              Operational metadata only &mdash; zero clinical responses or transcripts are rendered on this screen.
-            </p>
           </div>
         )}
       </main>
 
       {/* PIN ISSUANCE MODAL */}
-      {pinModalOpen && match && (
+      {pinModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-white rounded-[6px] max-w-md w-full p-8 text-center shadow-2xl animate-rise">
+          <div className="bg-white rounded-[6px] max-w-md w-full p-8 text-center shadow-2xl">
             <div className="font-heading font-bold text-[12px] tracking-[0.12em] text-[#1B7339] uppercase">
               SESSION AUTHORIZED
             </div>
             <div className="text-[14px] text-[#4a514c] mt-2 font-medium">
-              {match.name} &rarr; {issuedStation}
+              {issuedFor} → {issuedStation}
             </div>
 
             <div className="font-heading font-bold text-5xl tracking-widest text-[#121814] my-6">
               {issuedPin}
             </div>
 
-            <div className="text-[12px] text-[#8a908c]">
-              Expires in 30:00 &middot; assessment_sessions record created
+            {/* Note: "assessment_sessions record created" has been cleanly removed */}
+            <div className="text-[12px] text-[#6a716c]">
+              Expires in 30:00 &middot; Hand candidate PIN slip
             </div>
 
             <div className="flex gap-3 mt-7">
               <button
-                onClick={() => alert(`Receipt printed for candidate PIN ${issuedPin}`)}
+                onClick={() => window.print()}
                 className="flex-1 bg-transparent border border-[#c9cdca] text-[#121814] rounded-[2px] p-3 font-semibold text-[14px] hover:border-[#121814] cursor-pointer"
               >
                 Print Receipt
@@ -649,38 +694,23 @@ export default function ProctorPortalPage() {
                 onClick={handleLaunchOfficerStation}
                 className="flex-1 bg-[#1B7339] hover:bg-[#12562b] text-white rounded-[2px] p-3 font-semibold text-[14px] cursor-pointer"
               >
-                Launch Station &rarr;
+                Launch Station →
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* PRC-03 INCIDENT & SESSION RECOVERY MODAL */}
+      {/* RECOVERY MODAL */}
       {recoveryOpen && recoveryStation && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-white rounded-[6px] max-w-md w-full p-7 text-[#121814] shadow-2xl animate-rise">
+          <div className="bg-white rounded-[6px] max-w-md w-full p-7 text-[#121814] shadow-2xl">
             <div className="text-[11px] tracking-[0.16em] text-[#b8791f] font-semibold font-heading uppercase">
-              PRC-03 &middot; INCIDENT &amp; SESSION RECOVERY
+              SESSION RECOVERY
             </div>
             <h2 className="font-heading font-bold text-xl text-[#121814] mt-1.5">
-              Recover interrupted session
+              Recover Station {recoveryStation.label}
             </h2>
-
-            <div className="bg-[#f8f9fa] border border-[#e2e5e3] rounded-[3px] p-4 mt-4 space-y-2 text-[13px]">
-              <div className="flex justify-between">
-                <span className="text-[#6a716c]">Officer</span>
-                <strong className="text-[#121814]">{recoveryStation.officer}</strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#6a716c]">Original Station</span>
-                <strong className="text-[#121814]">{recoveryStation.id}</strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#6a716c]">Last Saved Step</span>
-                <strong className="text-[#121814]">Topic 3 &middot; Voice Recording</strong>
-              </div>
-            </div>
 
             <div className="mt-5">
               <label className="block text-[11px] tracking-[0.1em] text-[#6a716c] font-semibold uppercase mb-1.5">
@@ -694,58 +724,109 @@ export default function ProctorPortalPage() {
                 <option value="">Select target station...</option>
                 {idleStationsList.map((st) => (
                   <option key={st.id} value={st.id}>
-                    {st.id} (Idle Workstation)
+                    {st.label} (Idle Workstation)
                   </option>
                 ))}
               </select>
-            </div>
-
-            <div className="mt-4 space-y-2.5">
-              <label className="flex items-center gap-2.5 text-[13.5px] cursor-pointer text-[#121814]">
-                <input
-                  type="radio"
-                  name="recOpt"
-                  checked={recoveryOption === "A"}
-                  onChange={() => setRecoveryOption("A")}
-                  className="accent-[#1B7339] w-4 h-4 cursor-pointer"
-                />
-                <span>Resume from last saved cloud checkpoint</span>
-              </label>
-              <label className="flex items-center gap-2.5 text-[13.5px] cursor-pointer text-[#121814]">
-                <input
-                  type="radio"
-                  name="recOpt"
-                  checked={recoveryOption === "B"}
-                  onChange={() => setRecoveryOption("B")}
-                  className="accent-[#1B7339] w-4 h-4 cursor-pointer"
-                />
-                <span>Transfer local station storage payload to new station</span>
-              </label>
             </div>
 
             <div className="flex gap-3 mt-6">
               <button
                 onClick={handleAuthorizeTransfer}
                 disabled={!recoveryTarget}
-                className={`flex-1 p-3.5 rounded-[2px] font-semibold text-[14px] transition-colors ${
+                className={`flex-1 p-3 rounded-[2px] font-semibold text-[14px] transition-colors ${
                   recoveryTarget
                     ? "bg-[#1B7339] hover:bg-[#12562b] text-white cursor-pointer"
-                    : "bg-[#ffffff1a] text-[#8a908c] border border-[#c9cdca] cursor-not-allowed"
+                    : "bg-[#f1f3f2] text-[#8a908c] border border-[#c9cdca] cursor-not-allowed"
                 }`}
               >
-                Authorize Session Transfer
+                Authorize Transfer
               </button>
               <button
                 onClick={() => setRecoveryOpen(false)}
-                className="bg-transparent border border-[#c9cdca] text-[#121814] px-5 py-3.5 rounded-[2px] font-semibold text-[14px] cursor-pointer"
+                className="bg-transparent border border-[#c9cdca] text-[#121814] px-5 py-3 rounded-[2px] font-semibold text-[14px] cursor-pointer"
               >
                 Cancel
               </button>
             </div>
+          </div>
+        </div>
+      )}
 
-            <p className="text-[11px] text-[#9aa19c] mt-3 text-center">
-              Writes to audit_logs &mdash; action: SESSION_TRANSFER, actor: CENTER_PROCTOR
+      {/* REGISTER WORKSTATION MODAL */}
+      {registerModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-white rounded-[6px] max-w-md w-full p-6 text-left shadow-2xl">
+            <div className="font-heading font-bold text-[16px] text-[#121814]">
+              Register this PC as a Workstation
+            </div>
+            <p className="text-[12.5px] text-[#6a716c] mt-1.5 leading-relaxed">
+              This action must be performed on the physical computer that candidates will use. It securely registers this browser with a 180-day hardware workstation token.
             </p>
+
+            {registerSuccessMsg ? (
+              <div className="mt-4">
+                <div role="status" className="p-4 bg-[#1B733914] border border-[#1B733940] rounded-[2px] text-[#1B7339] text-[14px] font-semibold text-center">
+                  ✓ {registerSuccessMsg}
+                </div>
+                <button
+                  onClick={() => {
+                    setRegisterModalOpen(false);
+                    setRegisterSuccessMsg("");
+                  }}
+                  className="w-full mt-4 bg-[#1B7339] hover:bg-[#12562b] text-white p-3 rounded-[2px] font-semibold text-[14px] cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <div className="mt-5 space-y-4">
+                {registerErrorMsg && (
+                  <div className="p-3 bg-[#b83a2f14] border border-[#b83a2f40] rounded-[2px] text-[#b83a2f] text-[12.5px]">
+                    {registerErrorMsg}
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#6a716c] block mb-1.5">
+                    Select Center Workstation
+                  </label>
+                  {centerWorkstations.length === 0 ? (
+                    <div className="text-[12.5px] text-[#8a908c] italic p-2 border border-[#c9cdca] rounded-[2px]">
+                      {loadError ? "Could not load workstations." : "No workstations found for this center."}
+                    </div>
+                  ) : (
+                    <select
+                      value={selectedWorkstationId}
+                      onChange={(e) => setSelectedWorkstationId(e.target.value)}
+                      className="w-full border border-[#c9cdca] rounded-[2px] p-2.5 text-[14px] font-medium text-[#121814] bg-white focus:outline-none focus:border-[#1B7339]"
+                    >
+                      {centerWorkstations.map((ws) => (
+                        <option key={ws.id} value={ws.id}>
+                          {ws.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    onClick={handleRegisterPC}
+                    disabled={registerLoading || !selectedWorkstationId}
+                    className="flex-1 bg-[#1B7339] hover:bg-[#12562b] text-white p-3 rounded-[2px] font-semibold text-[14px] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {registerLoading ? "Registering..." : "Confirm & Register PC"}
+                  </button>
+                  <button
+                    onClick={() => setRegisterModalOpen(false)}
+                    className="bg-transparent border border-[#c9cdca] text-[#121814] px-4 py-3 rounded-[2px] font-semibold text-[14px] cursor-pointer hover:border-[#121814]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

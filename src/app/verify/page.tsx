@@ -2,322 +2,234 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import React, { useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import type { PublicCertificate as CertificateData } from "@/lib/certificates";
 
-type CertStatus = "VALID" | "EXPIRED" | "REVOKED";
-
-const STATUS_DATA = {
+const STATUS_VIEW: Record<CertificateData["status"], { accent: string; icon: string; title: string; sub: string }> = {
   VALID: {
     accent: "#1B7339",
     icon: "✓",
-    title: "VALID CERTIFICATE",
-    sub: "This fitness-for-duty certificate is active and cryptographically verified.",
-    dutyText:
-      "Cleared for full active duty, including authorized firearm issuance. No restrictions on record.",
-    dutyKind: "ok",
-    bannerBg: "#1B733908",
-    iconBg: "#1B733915",
-    dutyBorder: "#1B733955",
-    dutyBg: "#1B733910",
-    dutyLabelColor: "#1B7339",
+    title: "Fit for duty — valid",
+    sub: "A psychiatrist determined this officer fit for duty, and the determination is within its validity period.",
   },
   EXPIRED: {
     accent: "#b8791f",
     icon: "!",
-    title: "EXPIRED",
-    sub: "This certificate has passed its expiration date and is no longer valid for duty verification.",
-    dutyText:
-      "Authorized for administrative duty only. Restricted from active firearm issuance pending recertification.",
-    dutyKind: "warn",
-    bannerBg: "#b8791f0a",
-    iconBg: "#b8791f15",
-    dutyBorder: "#b8791f55",
-    dutyBg: "#b8791f12",
-    dutyLabelColor: "#8a5e12",
+    title: "Expired",
+    sub: "This fitness determination has passed its validity date and must not be relied on.",
   },
-  REVOKED: {
+  SUPERSEDED: {
+    accent: "#8a5e12",
+    icon: "↻",
+    title: "Superseded",
+    sub: "A later determination exists for this officer. Rely on the newer record instead.",
+  },
+  REFERRED: {
     accent: "#b83a2f",
     icon: "✕",
-    title: "REVOKED / SUPERSEDED",
-    sub: "This certificate has been superseded by an appeal or re-evaluation and must not be relied upon.",
-    dutyText:
-      "No active authorization. Superseded by a newer determination — verify the current certificate serial with the issuing agency.",
-    dutyKind: "danger",
-    bannerBg: "#b83a2f0a",
-    iconBg: "#b83a2f15",
-    dutyBorder: "#b83a2f55",
-    dutyBg: "#b83a2f12",
-    dutyLabelColor: "#8f2c22",
+    title: "Referral — not a fitness certificate",
+    sub: "The reviewing psychiatrist referred this officer for further clinical review. This record does not certify fitness for duty.",
   },
 };
 
-export default function VerifyCertificatePage() {
-  const [licenseCode, setLicenseCode] = useState("");
-  const [isSearching, setIsSearching] = useState(true);
-  const [activeCode, setActiveCode] = useState("ALT-CRT-2026-0X4F19-NG");
-  const [status, setStatus] = useState<CertStatus>("VALID");
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="bg-white p-4">
+      <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">{label}</div>
+      <div className="font-heading font-semibold text-[15px] text-[#121814] mt-1 break-words">{value ?? "—"}</div>
+    </div>
+  );
+}
 
-  const handleVerify = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!licenseCode.trim()) return;
-    setActiveCode(licenseCode.trim().toUpperCase());
-    setIsSearching(false);
-  };
+function VerifyContent() {
+  const searchParams = useSearchParams();
+  const initialCode = searchParams.get("code") ?? "";
+  const [licenseCode, setLicenseCode] = useState(initialCode);
+  const [isLoading, setIsLoading] = useState(false);
+  const [cert, setCert] = useState<CertificateData | null>(null);
+  const [lookupError, setLookupError] = useState("");
 
-  const currentData = STATUS_DATA[status];
+  const lookup = useCallback(async (raw: string) => {
+    const code = raw.trim().toUpperCase();
+    if (!code) return;
+    setIsLoading(true);
+    setLookupError("");
+    try {
+      const res = await fetch(`/api/verify/${encodeURIComponent(code)}`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.certificate) {
+        setCert(data.certificate);
+      } else {
+        setCert(null);
+        setLookupError(
+          res.status === 404 ? `No record with number ${code} exists in Alethia.` : data.error || "Lookup failed."
+        );
+      }
+    } catch {
+      setLookupError("Unable to reach the verification service. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!initialCode) return;
+    const t = setTimeout(() => lookup(initialCode), 0);
+    return () => clearTimeout(t);
+  }, [initialCode, lookup]);
+
+  const view = cert ? STATUS_VIEW[cert.status] : null;
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#121814] flex flex-col font-sans selection:bg-[#1B7339] selection:text-white">
-      {/* HEADER */}
+    <div className="min-h-screen bg-[#F8F9FA] text-[#121814] flex flex-col font-sans">
       <header className="bg-[#0d1210] text-[#F8F9FA] border-b-2 border-[#1B7339]">
         <div className="max-w-[760px] mx-auto px-6 py-4 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-3 group">
-            <Image
-              src="/ALETHIA.png"
-              alt="Alethia Logo"
-              width={32}
-              height={32}
-              className="h-8 w-auto object-contain shrink-0 rounded-[2px]"
-            />
+          <Link href="/" className="flex items-center gap-3">
+            <Image src="/ALETHIA.png" alt="Alethia Logo" width={32} height={32} className="h-8 w-auto object-contain shrink-0 rounded-[2px]" />
             <div className="leading-snug">
-              <div className="font-heading font-bold text-[16px] tracking-[0.14em] text-white">
-                ALETHIA
-              </div>
-              <div className="text-[10px] tracking-[0.08em] text-[#8a908c]">
-                CERTIFICATE VERIFICATION
-              </div>
+              <div className="font-heading font-bold text-[16px] tracking-[0.14em] text-white">ALETHIA</div>
+              <div className="text-[10px] tracking-[0.08em] text-[#8a908c]">DETERMINATION LOOKUP</div>
             </div>
           </Link>
-
-          <div className="flex items-center gap-2 text-[10.5px] tracking-[0.1em] text-[#5fd18a] border border-[#1B733955] bg-[#1B73391a] px-3 py-1.5 rounded-[2px]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#5fd18a]" />
-            SECURE WATERMARK VERIFIED
-          </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-[760px] w-full mx-auto px-6 py-10 lg:py-14">
-        {/* INPUT STAGE: ENTER LICENSE CODE */}
-        {isSearching ? (
+      <main className="flex-1 max-w-[760px] w-full mx-auto px-6 py-10 lg:py-14 space-y-6">
+        {!cert ? (
           <div className="bg-white border border-[#e2e5e3] rounded-[4px] p-8 sm:p-10 shadow-sm max-w-lg mx-auto">
             <div className="text-[11px] font-semibold tracking-[0.14em] text-[#1B7339] uppercase font-heading">
-              PUBLIC CERTIFICATE LOOKUP
+              Public lookup
             </div>
-            <h1 className="font-heading font-bold text-2xl sm:text-3xl text-[#121814] mt-2 mb-3">
-              Verify License Code
-            </h1>
+            <h1 className="font-heading font-bold text-2xl sm:text-3xl text-[#121814] mt-2 mb-3">Check a determination</h1>
             <p className="text-[14px] text-[#6a716c] mb-6 leading-relaxed">
-              Enter an officer's certificate serial or license code below to verify active psychiatric fitness-for-duty clearance.
+              Enter the document number printed on an Alethia certificate or referral to see its current status.
             </p>
-
-            <form onSubmit={handleVerify} className="space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                lookup(licenseCode);
+              }}
+              className="space-y-4"
+            >
+              {lookupError && (
+                <div role="alert" className="p-3 bg-[#b83a2f14] border border-[#b83a2f55] rounded-[2px] text-[13px] text-[#b83a2f] font-medium">
+                  {lookupError}
+                </div>
+              )}
               <div>
-                <label className="block text-[12px] font-semibold text-[#121814] mb-1.5">
-                  LICENSE / CERTIFICATE SERIAL CODE *
+                <label htmlFor="code" className="block text-[12px] font-semibold text-[#121814] mb-1.5">
+                  DOCUMENT NUMBER *
                 </label>
                 <input
+                  id="code"
                   type="text"
                   required
-                  placeholder="e.g. ALT-CRT-2026-0X4F19-NG"
+                  placeholder="e.g. ALT-2026-XXXX-000-1A2B3C4D"
                   value={licenseCode}
                   onChange={(e) => setLicenseCode(e.target.value)}
                   className="w-full text-[15px] font-heading font-semibold px-4 py-3 bg-[#F8F9FA] border border-[#c9cdca] rounded-[2px] focus:outline-none focus:border-[#1B7339] uppercase tracking-wider text-[#121814]"
                 />
               </div>
-
-              <div className="text-[12px] text-[#8a908c]">
-                Sample Code: <button type="button" onClick={() => setLicenseCode("ALT-CRT-2026-0X4F19-NG")} className="underline font-mono text-[#1B7339] cursor-pointer">ALT-CRT-2026-0X4F19-NG</button>
-              </div>
-
               <button
                 type="submit"
-                className="w-full py-3.5 bg-[#1B7339] hover:bg-[#12562b] text-white font-semibold text-[15px] rounded-[2px] transition-colors cursor-pointer"
+                disabled={isLoading}
+                className="w-full py-3.5 bg-[#1B7339] hover:bg-[#12562b] text-white font-semibold text-[15px] rounded-[2px] transition-colors cursor-pointer disabled:opacity-50"
               >
-                Verify Certificate Status &rarr;
+                {isLoading ? "Checking…" : "Check status →"}
               </button>
             </form>
           </div>
         ) : (
-          /* RESULT STAGE: VERIFIED CERTIFICATE DISPLAY */
-          <div className="space-y-6">
-            {/* Demo Status Switcher */}
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="text-[11px] tracking-[0.1em] text-[#8a908c] font-semibold">
-                DEMO STATE SWITCHER:
-              </span>
-              {(["VALID", "EXPIRED", "REVOKED"] as CertStatus[]).map((k) => (
+          view && (
+            <>
+              <div className="flex">
                 <button
-                  key={k}
-                  onClick={() => setStatus(k)}
-                  className={`font-heading text-[11.5px] font-semibold tracking-[0.04em] px-3 py-1.5 rounded-[2px] cursor-pointer border transition-colors ${
-                    status === k
-                      ? "bg-[#121814] text-[#F8F9FA] border-[#121814]"
-                      : "bg-white text-[#6a716c] border-[#c9cdca] hover:border-[#121814]"
-                  }`}
+                  onClick={() => {
+                    setCert(null);
+                    setLicenseCode("");
+                  }}
+                  className="ml-auto text-[12px] text-[#1B7339] hover:underline font-semibold cursor-pointer"
                 >
-                  {k === "VALID" ? "Valid" : k === "EXPIRED" ? "Expired" : "Revoked"}
+                  &larr; Check another number
                 </button>
-              ))}
-
-              <button
-                onClick={() => setIsSearching(true)}
-                className="ml-auto text-[12px] text-[#1B7339] hover:underline font-semibold cursor-pointer"
-              >
-                &larr; Search Another Code
-              </button>
-            </div>
-
-            {/* RESULT CARD */}
-            <div
-              className="bg-white border border-[#e2e5e3] rounded-[4px] overflow-hidden shadow-sm"
-              style={{ borderTop: `4px solid ${currentData.accent}` }}
-            >
-              {/* Status Banner */}
-              <div
-                className="p-8 sm:p-9 border-b border-[#e2e5e3] flex items-center gap-5 sm:gap-6"
-                style={{ backgroundColor: currentData.bannerBg }}
-              >
-                <div
-                  className="w-[66px] h-[66px] rounded-full flex items-center justify-center shrink-0 text-3xl font-bold"
-                  style={{
-                    border: `2px solid ${currentData.accent}`,
-                    backgroundColor: currentData.iconBg,
-                    color: currentData.accent,
-                  }}
-                >
-                  {currentData.icon}
-                </div>
-                <div>
-                  <h2
-                    className="font-heading font-bold text-2xl sm:text-[28px] tracking-[-0.01em] leading-tight"
-                    style={{ color: currentData.accent }}
-                  >
-                    {currentData.title}
-                  </h2>
-                  <p className="text-[13.5px] text-[#4a514c] mt-1.5 leading-snug">
-                    {currentData.sub}
-                  </p>
-                </div>
               </div>
 
-              {/* Metadata Grid */}
-              <div className="p-6 sm:p-9 pt-4">
-                <div className="text-[11px] tracking-[0.16em] text-[#8a908c] font-semibold py-4 uppercase">
-                  CERTIFICATE RECORD DETAILS
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-[1px] bg-[#e2e5e3] border border-[#e2e5e3] rounded-[3px] overflow-hidden">
-                  <div className="bg-white p-4">
-                    <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">
-                      Certificate Serial
-                    </div>
-                    <div className="font-heading font-semibold text-[15.5px] text-[#121814] mt-1 break-all">
-                      {activeCode}
-                    </div>
-                  </div>
-                  <div className="bg-white p-4">
-                    <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">
-                      Officer Service No.
-                    </div>
-                    <div className="font-heading font-semibold text-[15.5px] text-[#121814] mt-1">
-                      NPF/AR/118432
-                    </div>
-                  </div>
-                  <div className="bg-white p-4">
-                    <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">
-                      Issuing Agency
-                    </div>
-                    <div className="font-heading font-semibold text-[15.5px] text-[#121814] mt-1">
-                      Nigeria Police Force
-                    </div>
-                  </div>
-                  <div className="bg-white p-4">
-                    <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">
-                      Issue Date
-                    </div>
-                    <div className="font-heading font-semibold text-[15.5px] text-[#121814] mt-1">
-                      14 Feb 2026
-                    </div>
-                  </div>
-                  <div className="bg-white p-4">
-                    <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">
-                      EVALUATED ASSIGNMENT TRACK
-                    </div>
-                    <div className="font-heading font-bold text-[15px] text-[#1B7339] mt-1 flex items-center gap-1.5">
-                      <span>🛡️ FIELD DUTY TRACK</span>
-                      <span className="text-[10.5px] font-normal text-[#8a908c]">(Checkpoint & Patrol)</span>
-                    </div>
-                  </div>
-                  <div className="bg-white p-4">
-                    <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">
-                      Expiration Date
-                    </div>
-                    <div className="font-heading font-semibold text-[15.5px] text-[#121814] mt-1">
-                      {status === "VALID" ? "14 Feb 2027" : "31 Jan 2026"}
-                    </div>
-                  </div>
-                  <div className="bg-white p-4 col-span-1 sm:col-span-2">
-                    <div className="text-[11px] tracking-[0.08em] text-[#8a908c] uppercase">
-                      CBT Center &amp; Node Verification
-                    </div>
-                    <div className="font-heading font-semibold text-[15.5px] text-[#121814] mt-1">
-                      Ikeja Verified Edge Node, Lagos Command
-                    </div>
-                  </div>
-                </div>
-
-                {/* Duty Limitation Callout */}
-                <div
-                  className="mt-6 border rounded-[3px] p-5"
-                  style={{
-                    borderColor: currentData.dutyBorder,
-                    backgroundColor: currentData.dutyBg,
-                  }}
-                >
+              <div className="bg-white border border-[#e2e5e3] rounded-[4px] overflow-hidden shadow-sm" style={{ borderTop: `4px solid ${view.accent}` }}>
+                <div className="p-8 border-b border-[#e2e5e3] flex items-center gap-5">
                   <div
-                    className="font-heading font-semibold text-[12px] tracking-[0.1em]"
-                    style={{ color: currentData.dutyLabelColor }}
+                    className="w-[60px] h-[60px] rounded-full flex items-center justify-center shrink-0 text-2xl font-bold"
+                    style={{ border: `2px solid ${view.accent}`, color: view.accent }}
                   >
-                    TRACK-RELATIVE FUNCTIONAL LIMITATIONS
+                    {view.icon}
                   </div>
-                  <p className="text-[14.5px] leading-relaxed text-[#2a302c] mt-2 mb-0">
-                    {currentData.dutyText} Evaluated specifically against the operational demands of <strong>FIELD DUTY</strong>.
-                  </p>
+                  <div>
+                    <h2 className="font-heading font-bold text-2xl leading-tight" style={{ color: view.accent }}>
+                      {view.title}
+                    </h2>
+                    <p className="text-[13.5px] text-[#4a514c] mt-1.5 leading-snug">{view.sub}</p>
+                    {cert.status === "SUPERSEDED" && cert.supersededBy && (
+                      <button
+                        onClick={() => {
+                          setLicenseCode(cert.supersededBy!);
+                          lookup(cert.supersededBy!);
+                        }}
+                        className="mt-2 text-[13px] font-semibold text-[#1B7339] underline cursor-pointer"
+                      >
+                        View newer record {cert.supersededBy} &rarr;
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                {/* Section 5 Open Policy Question Callout */}
-                <div className="mt-4 p-4 bg-[#b8791f0d] border border-[#b8791f44] rounded-[3px] text-[12.5px] text-[#7a5416] space-y-1.5">
-                  <div className="font-heading font-bold text-[13px] text-[#8a5e12] flex items-center gap-1.5">
-                    <span>⚠️</span> OPEN POLICY QUESTION (CLINICAL &amp; LEGAL GOVERNANCE)
+                <div className="p-6 sm:p-8">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-[1px] bg-[#e2e5e3] border border-[#e2e5e3] rounded-[3px] overflow-hidden">
+                    <Row label="Document number" value={cert.certificateNumber} />
+                    <Row label="Officer" value={`${cert.officerName ?? "—"} (${cert.badgeNumber ?? "—"})`} />
+                    <Row label="Agency" value={cert.agencyName} />
+                    <Row label="Determination date" value={cert.issueDate} />
+                    <Row label={cert.determination === "REFERRED" ? "Review by" : "Valid until"} value={cert.dueDate} />
+                    <Row
+                      label="Reviewing psychiatrist"
+                      value={
+                        cert.clinicianName
+                          ? `${cert.clinicianName}${cert.clinicianLicense ? ` · MDCN ${cert.clinicianLicense}` : ""}`
+                          : null
+                      }
+                    />
                   </div>
-                  <p className="leading-relaxed m-0">
-                    <em>&quot;Whether a fitness-for-duty certificate issued against a <strong>DESK</strong> assessment remains legally valid if that officer is subsequently reassigned to <strong>FIELD</strong> duty.&quot;</em>
-                  </p>
-                  <div className="text-[11px] text-[#8a5e12] pt-1">
-                    Rule: Cross-track reassignment (Desk &rarr; Field) triggers an automatic re-evaluation alert to Agency Command.
+
+                  <div className="mt-6 pt-5 border-t border-[#e2e5e3] flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-[12px] text-[#6a716c]">Printable version of this record:</div>
+                    <Link
+                      href={`/certificates/${encodeURIComponent(cert.certificateNumber)}`}
+                      className="inline-flex items-center gap-2 bg-[#121814] hover:bg-black text-white px-5 py-2.5 rounded-[2px] font-heading font-semibold text-[13px]"
+                    >
+                      View &amp; print {cert.determination === "REFERRED" ? "referral" : "certificate"} &rarr;
+                    </Link>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Privacy Note */}
-            <div className="flex gap-3 p-4.5 border border-dashed border-[#c9cdca] rounded-[3px] bg-white/80 text-[12.5px] leading-relaxed text-[#6a716c]">
-              <span className="text-[#1B7339] text-lg leading-none shrink-0">&bull;</span>
-              <p className="m-0">
-                This public record confirms certificate status only.{" "}
-                <strong className="text-[#4a514c]">
-                  No clinical data, assessment content, or medical findings are exposed.
-                </strong>{" "}
-                Verification reads strictly from the encrypted certificates registry under NDPA compliance.
-              </p>
-            </div>
-
-            <div className="text-center text-[11.5px] text-[#8a908c] pt-2">
-              Verified 21 Jul 2026 &middot; Query ID Q-{status.slice(0, 3)}-8841 &middot; &copy; 2026 Chorus Technology Limited
-            </div>
-          </div>
+              <div className="flex gap-3 p-4 border border-dashed border-[#c9cdca] rounded-[3px] bg-white/80 text-[12.5px] leading-relaxed text-[#6a716c]">
+                <span className="text-[#1B7339] text-lg leading-none shrink-0">&bull;</span>
+                <p className="m-0">
+                  This lookup shows the status of a determination only.{" "}
+                  <strong className="text-[#4a514c]">Questionnaire answers and clinical notes are never shown here.</strong>
+                </p>
+              </div>
+            </>
+          )
         )}
       </main>
     </div>
+  );
+}
+
+export default function VerifyCertificatePage() {
+  return (
+    <Suspense fallback={null}>
+      <VerifyContent />
+    </Suspense>
   );
 }

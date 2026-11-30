@@ -1,0 +1,23 @@
+{
+  "_instructions": [
+    "Copy this file to setup-data/alethia-setup.json (that folder is git-ignored: it holds staff emails).",
+    "Names must match exactly between sections. Remove these example rows and add your real ones.",
+    "Roles: proctor (needs center), psychiatrist (needs mdcn_number), agency_admin (needs agency).",
+    "Workstation labels are what proctors pick when registering each PC, e.g. WS-01."
+  ],
+  "agencies": [
+    { "name": "Example Security Agency" }
+  ],
+  "centers": [
+    {
+      "name": "Example CBT Center",
+      "state": "Lagos",
+      "workstations": ["WS-01", "WS-02", "WS-03", "WS-04", "WS-05", "WS-06"]
+    }
+  ],
+  "staff": [
+    { "email": "proctor@example.com", "full_name": "Example Proctor", "role": "proctor", "center": "Example CBT Center" },
+    { "email": "psychiatrist@example.com", "full_name": "Dr Example Psychiatrist", "role": "psychiatrist", "mdcn_number": "MDCN-00000" },
+    { "email": "admin@example.com", "full_name": "Example Agency Admin", "role": "agency_admin", "agency": "Example Security Agency" }
+  ]
+}
