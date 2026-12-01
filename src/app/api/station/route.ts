@@ -5,13 +5,13 @@ import { stationFor, unlockedTest } from "@/lib/station";
 
 /** Is this computer a registered station, and is a test running on it? Fast: one file read. */
 export const GET = handle(async (req) => {
-  const db = read();
-  const ws = stationFor(req, db);
+  const db = await read();
+  const ws = await stationFor(req, db);
   if (!ws) return NextResponse.json({ registered: false });
 
   // Heartbeat for the proctor's "Free / Offline" view (at most one write every 20 s).
   if (!ws.lastSeenAt || Date.now() - new Date(ws.lastSeenAt).getTime() > 20_000) {
-    mutate((d) => {
+    await mutate((d) => {
       const w = d.workstations.find((x) => x.id === ws.id);
       if (w) w.lastSeenAt = nowIso();
     });

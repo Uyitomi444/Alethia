@@ -15,10 +15,10 @@ export { hashPassword, checkPassword, dummyCheck } from "@/lib/password";
 
 // ---------- sessions ----------
 
-export function createSession(userId: string) {
+export async function createSession(userId: string) {
   const token = crypto.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_HOURS * 3600_000).toISOString();
-  mutate((db) => {
+  await mutate((db) => {
     const now = Date.now();
     db.sessions = db.sessions.filter((s) => new Date(s.expiresAt).getTime() > now);
     db.sessions.push({ token, userId, expiresAt });
@@ -26,16 +26,16 @@ export function createSession(userId: string) {
   return token;
 }
 
-export function destroySession(token: string | undefined) {
+export async function destroySession(token: string | undefined) {
   if (!token) return;
-  mutate((db) => {
+  await mutate((db) => {
     db.sessions = db.sessions.filter((s) => s.token !== token);
   });
 }
 
-export function userFromToken(token: string | undefined): User | null {
+export async function userFromToken(token: string | undefined): Promise<User | null> {
   if (!token) return null;
-  const db = read();
+  const db = await read();
   const s = db.sessions.find((x) => x.token === token);
   if (!s || new Date(s.expiresAt).getTime() < Date.now()) return null;
   return db.users.find((u) => u.id === s.userId) ?? null;
@@ -50,8 +50,8 @@ export const sessionCookie = {
 };
 
 /** For API routes: the logged-in user with one of the roles, or an error response to return. */
-export function requireRole(request: NextRequest, ...roles: Role[]): { user: User } | { error: NextResponse } {
-  const user = userFromToken(request.cookies.get(SESSION_COOKIE)?.value);
+export async function requireRole(request: NextRequest, ...roles: Role[]): Promise<{ user: User } | { error: NextResponse }> {
+  const user = await userFromToken(request.cookies.get(SESSION_COOKIE)?.value);
   if (!user) return { error: NextResponse.json({ error: "Please sign in." }, { status: 401 }) };
   if (!roles.includes(user.role)) return { error: NextResponse.json({ error: "Not allowed." }, { status: 403 }) };
   return { user };

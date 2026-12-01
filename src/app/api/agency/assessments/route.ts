@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth";
 
 /** Schedule a test: officer + center + date/time (ISO). */
 export const POST = handle(async (req) => {
-  const auth = requireRole(req, "agency");
+  const auth = await requireRole(req, "agency");
   if ("error" in auth) return auth.error;
   const b = await jsonBody(req);
   const officerId = String(b.officerId ?? "");
@@ -14,7 +14,7 @@ export const POST = handle(async (req) => {
   if (isNaN(when.getTime())) return bad("Pick a date and time.");
   if (when.getTime() < Date.now() - 12 * 3600_000) return bad("Pick a date that is not in the past.");
 
-  const out = mutate((db) => {
+  const out = await mutate((db) => {
     const officer = db.officers.find((o) => o.id === officerId && o.agencyId === auth.user.agencyId);
     if (!officer) return "Pick an officer.";
     if (!db.centers.some((c) => c.id === centerId)) return "Pick a centre.";

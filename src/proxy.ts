@@ -67,7 +67,7 @@ export async function proxy(request: NextRequest) {
   if (!isApi) {
     const prefix = Object.keys(PORTALS).find((p) => pathname === p || pathname.startsWith(`${p}/`));
     if (prefix) {
-      const user = userFromToken(request.cookies.get(SESSION_COOKIE)?.value);
+      const user = await userFromToken(request.cookies.get(SESSION_COOKIE)?.value);
       if (!user) return redirect("/auth", { redirect: pathname });
       if (user.role !== PORTALS[prefix]) return redirect(ROLE_HOME[user.role]);
     }

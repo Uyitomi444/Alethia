@@ -18,7 +18,7 @@ export const POST = handle(async (req) => {
     return NextResponse.json({ error: "Too many tries. Wait 15 minutes." }, { status: 429 });
   }
 
-  const user = read().users.find((u) => u.email.toLowerCase() === email);
+  const user = (await read()).users.find((u) => u.email.toLowerCase() === email);
   const ok = user ? checkPassword(password, user.passwordHash) : dummyCheck(password);
   if (!user || !ok) {
     recordFail(email);
@@ -26,8 +26,8 @@ export const POST = handle(async (req) => {
   }
 
   clearFails(email);
-  const token = createSession(user.id);
-  mutate((db) => audit(db, user.id, "login"));
+  const token = await createSession(user.id);
+  await mutate((db) => audit(db, user.id, "login"));
   const res = NextResponse.json({ user: publicUser(user), redirect: ROLE_HOME[user.role] });
   res.cookies.set(SESSION_COOKIE, token, sessionCookie);
   return res;

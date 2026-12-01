@@ -6,9 +6,9 @@ import { stationFor, activeAssessment, ONLINE_MS } from "@/lib/station";
 
 /** Today's bookings, stations and live tests for the proctor's centre. */
 export const GET = handle(async (req) => {
-  const auth = requireRole(req, "proctor");
+  const auth = await requireRole(req, "proctor");
   if ("error" in auth) return auth.error;
-  const db = read();
+  const db = await read();
   const centerId = auth.user.centerId;
   const center = db.centers.find((c) => c.id === centerId);
   const today = watDay(new Date());
@@ -28,7 +28,7 @@ export const GET = handle(async (req) => {
       pin: a.status === "checked_in" ? a.pin : null,
     }));
 
-  const thisPc = stationFor(req, db);
+  const thisPc = await stationFor(req, db);
   const stations = db.workstations
     .filter((w) => w.centerId === centerId)
     .sort((a, b) => a.label.localeCompare(b.label))

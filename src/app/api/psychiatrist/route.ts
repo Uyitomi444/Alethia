@@ -5,9 +5,9 @@ import { requireRole } from "@/lib/auth";
 
 /** Tests waiting for review, and past decisions. */
 export const GET = handle(async (req) => {
-  const auth = requireRole(req, "psychiatrist");
+  const auth = await requireRole(req, "psychiatrist");
   if ("error" in auth) return auth.error;
-  const db = read();
+  const db = await read();
   const row = (id: string) => {
     const a = db.assessments.find((x) => x.id === id)!;
     const o = db.officers.find((x) => x.id === a.officerId)!;

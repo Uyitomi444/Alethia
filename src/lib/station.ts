@@ -18,7 +18,8 @@ export const newStationToken = () => crypto.randomBytes(32).toString("hex");
 export const ONLINE_MS = 60_000;
 
 /** The workstation this browser is registered as, or null. */
-export function stationFor(req: NextRequest, db: Readonly<Db> = read()) {
+export async function stationFor(req: NextRequest, db?: Readonly<Db>) {
+  db ??= await read();
   const token = req.cookies.get(STATION_COOKIE)?.value;
   if (!token) return null;
   const hash = sha256(token);

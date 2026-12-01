@@ -5,9 +5,9 @@ import { requireRole } from "@/lib/auth";
 
 /** Everything the agency portal shows: officers, centers, results. */
 export const GET = handle(async (req) => {
-  const auth = requireRole(req, "agency");
+  const auth = await requireRole(req, "agency");
   if ("error" in auth) return auth.error;
-  const db = read();
+  const db = await read();
   const agencyId = auth.user.agencyId;
   const officers = db.officers
     .filter((o) => o.agencyId === agencyId)

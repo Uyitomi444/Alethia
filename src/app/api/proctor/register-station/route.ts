@@ -6,12 +6,12 @@ import { STATION_COOKIE, stationCookie, newStationToken, sha256 } from "@/lib/st
 
 /** Register THIS browser as one of the centre's workstations. */
 export const POST = handle(async (req) => {
-  const auth = requireRole(req, "proctor");
+  const auth = await requireRole(req, "proctor");
   if ("error" in auth) return auth.error;
   const workstationId = String((await jsonBody(req)).workstationId ?? "");
   const token = newStationToken();
 
-  const label = mutate((db) => {
+  const label = await mutate((db) => {
     const w = db.workstations.find((x) => x.id === workstationId && x.centerId === auth.user.centerId);
     if (!w) return null;
     w.registrationToken = sha256(token);

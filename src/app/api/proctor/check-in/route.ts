@@ -6,11 +6,11 @@ import { requireRole } from "@/lib/auth";
 
 /** Check an officer in and give them a 6-digit PIN. */
 export const POST = handle(async (req) => {
-  const auth = requireRole(req, "proctor");
+  const auth = await requireRole(req, "proctor");
   if ("error" in auth) return auth.error;
   const id = String((await jsonBody(req)).assessmentId ?? "");
 
-  const out = mutate((db) => {
+  const out = await mutate((db) => {
     const a = db.assessments.find((x) => x.id === id && x.centerId === auth.user.centerId);
     if (!a) return { error: "Booking not found." };
     if (a.status === "checked_in") return { pin: a.pin };

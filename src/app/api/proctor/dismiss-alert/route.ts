@@ -5,10 +5,10 @@ import { requireRole } from "@/lib/auth";
 
 /** The proctor has seen an alert (e.g. "This isn't me"). */
 export const POST = handle(async (req) => {
-  const auth = requireRole(req, "proctor");
+  const auth = await requireRole(req, "proctor");
   if ("error" in auth) return auth.error;
   const id = String((await jsonBody(req)).assessmentId ?? "");
-  mutate((db) => {
+  await mutate((db) => {
     const a = db.assessments.find((x) => x.id === id && x.centerId === auth.user.centerId);
     if (a?.alert) {
       a.alert = null;

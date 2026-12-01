@@ -32,10 +32,10 @@ async function staffCheck(req: NextRequest, stationId: string) {
 type Ctx = { params: Promise<{ action: string }> };
 
 /** Run fn on this station's active test inside one save. */
-function withTest(req: NextRequest, fn: (db: Db, a: Assessment) => string | null) {
-  const ws = stationFor(req);
+async function withTest(req: NextRequest, fn: (db: Db, a: Assessment) => string | null) {
+  const ws = await stationFor(req);
   if (!ws) return bad("This computer is not set up. Ask the proctor.", 403);
-  const err = mutate((db) => {
+  const err = await mutate((db) => {
     const a = db.assessments.find((x) => x.id === unlockedTest(req, db, ws.id)?.id);
     if (!a) return "Enter your PIN again.";
     return fn(db, a);
@@ -54,7 +54,7 @@ async function fileFrom(req: NextRequest, field: string, type: string, max: numb
 
 export const POST = handle(async (req, { params }: Ctx) => {
   const action = (await params).action;
-  const ws = stationFor(req);
+  const ws = await stationFor(req);
   // Staff exit works even on a computer that is not set up yet.
   if (action === "staff-check" || action === "staff-exit") {
     const key = ws?.id ?? "unregistered";
@@ -70,7 +70,7 @@ export const POST = handle(async (req, { params }: Ctx) => {
         // so the officer can carry on later (on any station) with the same PIN.
         const r = await staffCheck(req, key);
         if (r.error) return r.error;
-        mutate((db) => {
+        await mutate((db) => {
           const open = ws && db.assessments.find(
             (x) => x.workstationId === ws.id && (x.status === "checked_in" || x.status === "in_progress")
           );
@@ -94,7 +94,7 @@ export const POST = handle(async (req, { params }: Ctx) => {
       const pin = String((await jsonBody(req)).pin ?? "").trim();
       if (!/^\d{6}$/.test(pin)) return bad("The PIN has 6 numbers.");
       const token = newStationToken();
-      const err = mutate((db) => {
+      const err = await mutate((db) => {
         // A new test, or resuming an unfinished one on this same station. Always needs the PIN.
         const a = db.assessments.find(
           (x) =>
@@ -137,9 +137,9 @@ export const POST = handle(async (req, { params }: Ctx) => {
     case "photo": {
       const f = await fileFrom(req, "photo", "image/jpeg", MAX_PHOTO);
       if ("error" in f) return bad(f.error!);
-      const a = unlockedTest(req, read(), ws.id);
+      const a = unlockedTest(req, await read(), ws.id);
       if (!a) return bad("Enter your PIN again.", 409);
-      const url = saveFile("photos", `${a.id}.jpg`, f.bytes);
+      const url = await saveFile("photos", `${a.id}.jpg`, f.bytes);
       return withTest(req, (_db, x) => {
         x.photoFile = url;
         return null;
@@ -177,11 +177,11 @@ export const POST = handle(async (req, { params }: Ctx) => {
       if ("error" in f) return bad(f.error!);
       const promptId = Number(f.form.get("promptId"));
       const durationSec = Math.max(0, Math.min(3600, Math.round(Number(f.form.get("durationSec")) || 0)));
-      const a = unlockedTest(req, read(), ws.id);
+      const a = unlockedTest(req, await read(), ws.id);
       if (!a) return bad("Enter your PIN again.", 409);
-      const prompt = read().voicePrompts.find((p) => p.id === promptId);
+      const prompt = (await read()).voicePrompts.find((p) => p.id === promptId);
       if (!prompt) return bad("Unknown voice prompt.");
-      const url = saveFile("voice", `${a.id}-v${promptId}.webm`, f.bytes);
+      const url = await saveFile("voice", `${a.id}-v${promptId}.webm`, f.bytes);
       return withTest(req, (db, x) => {
         if (x.status !== "in_progress") return "Agree to start first.";
         db.voiceRecordings = db.voiceRecordings.filter((v) => !(v.assessmentId === x.id && v.promptId === promptId));

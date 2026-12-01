@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/assessment";
 /** Public certificate check. Shows only status, name, agency and dates. */
 export const GET = handle(async (_req, { params }: { params: Promise<{ certId: string }> }) => {
   const no = decodeURIComponent((await params).certId).trim().toUpperCase();
-  const db = read();
+  const db = await read();
   const det = db.determinations.find((d) => d.certificateNumber === no);
   if (!det) return bad("No certificate with that number.", 404);
   const a = db.assessments.find((x) => x.id === det.assessmentId)!;

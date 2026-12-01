@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth";
 
 /** Add an officer to this agency. */
 export const POST = handle(async (req) => {
-  const auth = requireRole(req, "agency");
+  const auth = await requireRole(req, "agency");
   if ("error" in auth) return auth.error;
   const b = await jsonBody(req);
   const fullName = String(b.fullName ?? "").trim();
@@ -16,7 +16,7 @@ export const POST = handle(async (req) => {
   if (!rank) return bad("Enter the rank.");
   if (fullName.length > 100 || serviceNumber.length > 40 || rank.length > 40) return bad("That is too long.");
 
-  const result = mutate((db) => {
+  const result = await mutate((db) => {
     if (db.officers.some((o) => o.serviceNumber === serviceNumber)) return null;
     const officer = { id: newId(), agencyId: auth.user.agencyId!, fullName, serviceNumber, rank, photoUrl: null, createdAt: nowIso() };
     db.officers.push(officer);

@@ -21,10 +21,10 @@ function highFlagCount(db: { questions: { id: number; text: string; domain: stri
 
 /** One test: officer, score summary, answers (flagged first), voice recordings. */
 export const GET = handle(async (req, { params }: Ctx) => {
-  const auth = requireRole(req, "psychiatrist");
+  const auth = await requireRole(req, "psychiatrist");
   if ("error" in auth) return auth.error;
   const id = (await params).id;
-  const db = read();
+  const db = await read();
   const a = db.assessments.find((x) => x.id === id);
   if (!a || (a.status !== "submitted" && a.status !== "reviewed")) return bad("Test not found.", 404);
   const o = db.officers.find((x) => x.id === a.officerId)!;
@@ -76,7 +76,7 @@ export const GET = handle(async (req, { params }: Ctx) => {
 
 /** Sign a decision. The psychiatrist always decides; nothing is automatic. */
 export const POST = handle(async (req, { params }: Ctx) => {
-  const auth = requireRole(req, "psychiatrist");
+  const auth = await requireRole(req, "psychiatrist");
   if ("error" in auth) return auth.error;
   const id = (await params).id;
   const b = await jsonBody(req);
@@ -86,7 +86,7 @@ export const POST = handle(async (req, { params }: Ctx) => {
   if (result !== "fit" && notes.length < 5) return bad("Add a short note for this choice.");
   if (notes.length > 4000) return bad("The note is too long.");
 
-  const out = mutate((db) => {
+  const out = await mutate((db) => {
     const a = db.assessments.find((x) => x.id === id);
     if (!a || a.status !== "submitted") return { error: "This test is not waiting for review." };
     if (result === "fit" && notes.length < 5 && highFlagCount(db, a.id) >= MANY_FLAGS) {
@@ -94,17 +94,18 @@ export const POST = handle(async (req, { params }: Ctx) => {
     }
     const signedAt = nowIso();
     const certificateNumber = result === "fit" ? newCertificateNumber(new Date().getFullYear()) : null;
+    let pdf: Buffer | null = null;
     if (certificateNumber) {
       const o = db.officers.find((x) => x.id === a.officerId)!;
       const valid = new Date(signedAt);
       valid.setFullYear(valid.getFullYear() + 1);
-      saveFile("certificates", `${certificateNumber}.pdf`, certificatePdf({
+      pdf = certificatePdf({
         certificateNumber, officerName: o.fullName, serviceNumber: o.serviceNumber, rank: o.rank,
         agency: db.agencies.find((g) => g.id === o.agencyId)?.name ?? "",
         center: db.centers.find((c) => c.id === a.centerId)?.name ?? "",
         psychiatrist: auth.user.name, license: auth.user.license,
         signedAt: formatDateTimeWAT(signedAt), validUntil: formatDateTimeWAT(valid),
-      }));
+      });
     }
     db.determinations.push({
       id: newId(), assessmentId: a.id, psychiatristId: auth.user.id,
@@ -112,8 +113,10 @@ export const POST = handle(async (req, { params }: Ctx) => {
     });
     a.status = "reviewed";
     audit(db, auth.user.id, "determination.sign", `${a.id} ${result}`);
-    return { certificateNumber };
+    return { certificateNumber, pdf };
   });
   if ("error" in out) return bad(out.error!, 409);
+  // Saved after the data update, which may retry if two people save at once.
+  if (out.certificateNumber && out.pdf) await saveFile("certificates", `${out.certificateNumber}.pdf`, out.pdf);
   return NextResponse.json({ ok: true, certificateNumber: out.certificateNumber });
 });
