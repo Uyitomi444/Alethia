@@ -59,7 +59,7 @@ const K_DB = "alethia:db";
 const K_VER = "alethia:ver";
 const K_FILE = "alethia:file:";
 
-async function redis(commands: (string | number)[][]): Promise<unknown[]> {
+export async function redis(commands: (string | number)[][]): Promise<unknown[]> {
   const res = await fetch(`${REDIS_URL}/pipeline`, {
     method: "POST",
     headers: { Authorization: `Bearer ${REDIS_TOKEN}`, "Content-Type": "application/json" },

@@ -2,30 +2,26 @@ import { NextResponse, type NextRequest } from "next/server";
 import { handle, bad, jsonBody } from "@/lib/api";
 import { read, mutate, nowIso, newId, saveFile, audit, type Db, type Assessment } from "@/lib/data/store";
 import crypto from "node:crypto";
+import { PIN, STAFF_EXIT, isLocked, recordFail, clearFails } from "@/lib/limits";
 import { stationFor, unlockedTest, sha256, newStationToken } from "@/lib/station";
 
 const ANSWERS = new Set(["Yes", "Sometimes", "No"]);
 const MAX_PHOTO = 5 * 1024 * 1024;
 const MAX_VOICE = 10 * 1024 * 1024;
-const pinTries = new Map<string, { count: number; since: number }>();
-// Staff exit box: 5 wrong tries locks it for 1 minute (per station).
-const exitFails = new Map<string, { count: number; until: number }>();
 
 /** The one code that unlocks "Staff exit" on officer stations. */
 const STAFF_EXIT_CODE = "000000";
 
 /** Check the staff exit code. Does NOT sign anyone in. */
 async function staffCheck(req: NextRequest, stationId: string) {
-  const f = exitFails.get(stationId);
-  if (f && f.until > Date.now()) return { error: bad("Too many tries. Wait 1 minute.", 429) };
+  if (await isLocked(STAFF_EXIT, stationId)) return { error: bad("Too many tries. Wait 1 minute.", 429) };
   const code = String((await jsonBody(req)).code ?? "").trim();
   if (!/^\d{6}$/.test(code)) return { error: bad("The code has 6 numbers.") };
   if (!crypto.timingSafeEqual(Buffer.from(code), Buffer.from(STAFF_EXIT_CODE))) {
-    const n = (f && !f.until ? f.count : 0) + 1;
-    exitFails.set(stationId, n >= 5 ? { count: 0, until: Date.now() + 60_000 } : { count: n, until: 0 });
-    return { error: bad(n >= 5 ? "Too many tries. Wait 1 minute." : "Wrong code.", n >= 5 ? 429 : 401) };
+    const locked = await recordFail(STAFF_EXIT, stationId);
+    return { error: bad(locked ? "Too many tries. Wait 1 minute." : "Wrong code.", locked ? 429 : 401) };
   }
-  exitFails.delete(stationId);
+  await clearFails(STAFF_EXIT, stationId);
   return {};
 }
 
@@ -89,8 +85,7 @@ export const POST = handle(async (req, { params }: Ctx) => {
 
   switch (action) {
     case "pin": {
-      const t = pinTries.get(ws.id);
-      if (t && Date.now() - t.since < 15 * 60_000 && t.count >= 10) return bad("Too many tries. Ask the proctor.", 429);
+      if (await isLocked(PIN, ws.id)) return bad("Too many tries. Ask the proctor.", 429);
       const pin = String((await jsonBody(req)).pin ?? "").trim();
       if (!/^\d{6}$/.test(pin)) return bad("The PIN has 6 numbers.");
       const token = newStationToken();
@@ -114,11 +109,10 @@ export const POST = handle(async (req, { params }: Ctx) => {
         return null;
       });
       if (err) {
-        const cur = t && Date.now() - t.since < 15 * 60_000 ? t : { count: 0, since: Date.now() };
-        pinTries.set(ws.id, { ...cur, count: cur.count + 1 });
+        await recordFail(PIN, ws.id);
         return bad(err);
       }
-      pinTries.delete(ws.id);
+      await clearFails(PIN, ws.id);
       return NextResponse.json({ token });
     }
 

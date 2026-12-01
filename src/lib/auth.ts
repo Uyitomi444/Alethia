@@ -59,25 +59,4 @@ export async function requireRole(request: NextRequest, ...roles: Role[]): Promi
 
 export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, role: u.role });
 
-// ---------- login lockout (in memory, per email) ----------
-
-const fails = new Map<string, { count: number; until: number }>();
-const MAX_FAILS = 5;
-const LOCK_MS = 15 * 60_000;
-
-export function isLocked(email: string) {
-  const f = fails.get(email);
-  return !!f && f.until > Date.now();
-}
-export function recordFail(email: string) {
-  const f = fails.get(email) ?? { count: 0, until: 0 };
-  f.count += 1;
-  if (f.count >= MAX_FAILS) {
-    f.until = Date.now() + LOCK_MS;
-    f.count = 0;
-  }
-  fails.set(email, f);
-}
-export const clearFails = (email: string) => fails.delete(email);
-
 export { newId };

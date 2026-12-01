@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "reset-data": "tsx scripts/reset-data.ts",
-    "build-seed": "tsx scripts/build-seed.ts"
+    "build-seed": "tsx scripts/build-seed.ts",
+    "test:limits": "node scripts/test-limits.mjs"
   },
   "dependencies": {
     "@sentry/nextjs": "11.21.0",
