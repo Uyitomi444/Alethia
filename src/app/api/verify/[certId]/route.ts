@@ -1,17 +1,28 @@
-import { NextRequest, NextResponse } from "next/server";
-import { loadCertificate, normalizeCertNo, toPublic } from "@/lib/certificates";
+import { NextResponse } from "next/server";
+import { handle, bad } from "@/lib/api";
+import { read } from "@/lib/data/store";
+import { formatDate } from "@/lib/assessment";
 
-/** Public lookup: status, dates, officer identity and reviewer only — never limitations or clinical detail. */
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ certId: string }> }) {
-  try {
-    const certNo = normalizeCertNo((await params).certId);
-    const record = certNo ? await loadCertificate(certNo) : null;
-    if (!record) {
-      return NextResponse.json({ success: false, found: false, error: "Certificate record not found" }, { status: 404 });
-    }
-    return NextResponse.json({ success: true, found: true, certificate: toPublic(record.full) });
-  } catch (error) {
-    console.error("Certificate verify route error:", error);
-    return NextResponse.json({ success: false, found: false, error: "Lookup error" }, { status: 500 });
-  }
-}
+/** Public certificate check. Shows only status, name, agency and dates. */
+export const GET = handle(async (_req, { params }: { params: Promise<{ certId: string }> }) => {
+  const no = decodeURIComponent((await params).certId).trim().toUpperCase();
+  const db = read();
+  const det = db.determinations.find((d) => d.certificateNumber === no);
+  if (!det) return bad("No certificate with that number.", 404);
+  const a = db.assessments.find((x) => x.id === det.assessmentId)!;
+  const o = db.officers.find((x) => x.id === a.officerId)!;
+  const validUntil = new Date(det.signedAt);
+  validUntil.setFullYear(validUntil.getFullYear() + 1);
+  const newer = db.determinations
+    .filter((d) => d.signedAt > det.signedAt)
+    .some((d) => db.assessments.find((x) => x.id === d.assessmentId)?.officerId === o.id);
+  const status = newer ? "Replaced by a newer result" : validUntil.getTime() < Date.now() ? "Expired" : "Valid";
+  return NextResponse.json({
+    certificateNumber: no,
+    status,
+    officerName: o.fullName,
+    agency: db.agencies.find((g) => g.id === o.agencyId)?.name ?? null,
+    signedOn: formatDate(det.signedAt),
+    validUntil: formatDate(validUntil),
+  });
+});

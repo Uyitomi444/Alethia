@@ -42,11 +42,11 @@ next-env.d.ts
 
 /src/generated/prisma
 
-# supabase CLI local state (linked project ref, versions)
-supabase/.temp/
-supabase/.branches/
-
 # real setup data (staff emails) and production env files
 setup-data/
 backups/
-!.env.production.example
+
+# local demo data
+/data/db.json
+/data/db.json.tmp
+/data/uploads/

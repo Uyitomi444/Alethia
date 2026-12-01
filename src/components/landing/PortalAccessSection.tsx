@@ -73,6 +73,12 @@ export function PortalAccessSection() {
             <Link
               key={portal.role}
               href={portal.href}
+              // The station needs a full page load to get its camera/microphone permissions.
+              onClick={(e) => {
+                if (portal.href !== "/officer-station") return;
+                e.preventDefault();
+                window.location.href = portal.href;
+              }}
               className="group flex flex-col justify-between p-5 sm:p-6 bg-[#18201a] border border-[#ffffff14] hover:border-[#5fd18a]/60 rounded-[2px] transition-all duration-200 hover:-translate-y-0.5"
             >
               <div>

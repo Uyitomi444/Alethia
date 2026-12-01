@@ -1,34 +1,13 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { createServerClient } from "@supabase/ssr";
-import { supabaseCookieOptions } from "@/lib/supabase/cookieOptions";
-import type { Database, UserRole } from "@/lib/supabase/types";
+import { SESSION_COOKIE, ROLE_HOME, userFromToken } from "@/lib/auth";
+import type { Role } from "@/lib/data/store";
 
-const ROLE_PERMISSIONS: Record<string, UserRole[]> = {
-  "/psychiatrist": ["psychiatrist"],
-  "/agency": ["agency_admin"],
-  "/proctor": ["proctor"],
+const PORTALS: Record<string, Role> = {
+  "/psychiatrist": "psychiatrist",
+  "/agency": "agency",
+  "/proctor": "proctor",
 };
-
-const ROLE_HOME: Record<UserRole, string> = {
-  proctor: "/proctor",
-  psychiatrist: "/psychiatrist",
-  agency_admin: "/agency",
-};
-
-/** Paths where the Supabase session must be read/refreshed before the route runs. */
-function needsSession(pathname: string) {
-  return (
-    Object.keys(ROLE_PERMISSIONS).some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
-    pathname.startsWith("/certificates/") ||
-    pathname === "/auth/set-password" ||
-    (pathname.startsWith("/api/") &&
-      !pathname.startsWith("/api/verify/") &&
-      !pathname.startsWith("/api/officer-station/") &&
-      pathname !== "/api/auth/login" &&
-      pathname !== "/api/auth/reset-password")
-  );
-}
 
 function originOf(url: string | undefined) {
   try {
@@ -40,7 +19,6 @@ function originOf(url: string | undefined) {
 
 function contentSecurityPolicy(nonce: string) {
   const isDev = process.env.NODE_ENV === "development";
-  const supabase = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const sentry = originOf(process.env.NEXT_PUBLIC_SENTRY_DSN);
   return [
     "default-src 'self'",
@@ -49,8 +27,8 @@ function contentSecurityPolicy(nonce: string) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    // Camera preview (blob:) and signed voice-recording URLs from Supabase Storage.
-    `media-src 'self' blob:${supabase ? ` ${supabase}` : ""}`,
+    // Camera preview and recordings (blob:), stored files from /api/files.
+    "media-src 'self' blob:",
     `connect-src 'self'${sentry ? ` ${sentry}` : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
@@ -72,86 +50,30 @@ export async function proxy(request: NextRequest) {
     requestHeaders.set("x-nonce", nonce);
     requestHeaders.set("Content-Security-Policy", csp);
   }
-
-  let response = NextResponse.next({ request: { headers: requestHeaders } });
   const finish = (res: NextResponse) => {
     if (csp) res.headers.set("Content-Security-Policy", csp);
     return res;
   };
-
-  if (!needsSession(pathname)) return finish(response);
-
-  const supabase = createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookieOptions: supabaseCookieOptions,
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          // Propagate refreshed tokens to the downstream route AND the browser.
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          requestHeaders.set("cookie", request.cookies.toString());
-          response = NextResponse.next({ request: { headers: requestHeaders } });
-          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        },
-      },
-    }
-  );
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  // API routes do their own role checks; the proxy only refreshes the session.
-  if (isApi) return finish(response);
-
-  // Full certificate documents: logged-out visitors go to the public status page.
-  // (Role/agency checks are enforced by /api/certificates/[certId].)
-  if (pathname.startsWith("/certificates/") && !user) {
+  const redirect = (to: string, params: Record<string, string> = {}) => {
     const url = request.nextUrl.clone();
-    url.pathname = "/verify";
+    url.pathname = to;
     url.search = "";
-    url.searchParams.set("code", decodeURIComponent(pathname.slice("/certificates/".length)));
-    return NextResponse.redirect(url);
-  }
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+    return finish(NextResponse.redirect(url));
+  };
 
-  for (const [prefix, allowedRoles] of Object.entries(ROLE_PERMISSIONS)) {
-    if (pathname !== prefix && !pathname.startsWith(`${prefix}/`)) continue;
-
-    if (!user) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/auth";
-      url.search = "";
-      url.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(url);
-    }
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, active")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (!profile || !profile.active) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/auth";
-      url.search = "";
-      return NextResponse.redirect(url);
-    }
-
-    const role = profile.role as UserRole;
-    if (!allowedRoles.includes(role)) {
-      const url = request.nextUrl.clone();
-      url.pathname = ROLE_HOME[role] || "/";
-      url.search = "";
-      return NextResponse.redirect(url);
+  // Portals: logged-out users go to sign-in; other roles go to their own portal.
+  // API routes check roles themselves.
+  if (!isApi) {
+    const prefix = Object.keys(PORTALS).find((p) => pathname === p || pathname.startsWith(`${p}/`));
+    if (prefix) {
+      const user = userFromToken(request.cookies.get(SESSION_COOKIE)?.value);
+      if (!user) return redirect("/auth", { redirect: pathname });
+      if (user.role !== PORTALS[prefix]) return redirect(ROLE_HOME[user.role]);
     }
   }
 
-  return finish(response);
+  return finish(NextResponse.next({ request: { headers: requestHeaders } }));
 }
 
 export const config = {

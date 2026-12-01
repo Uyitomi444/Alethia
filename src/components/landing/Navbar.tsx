@@ -2,9 +2,19 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+
+const PORTAL: Record<string, string> = { agency: "/agency", proctor: "/proctor", psychiatrist: "/psychiatrist" };
 
 export function Navbar() {
+  // Signed in already? Then the button goes straight to their portal.
+  const [portal, setPortal] = useState<string | null>(null);
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setPortal(d?.user?.role ? PORTAL[d.user.role] ?? null : null))
+      .catch(() => {});
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -43,15 +53,18 @@ export function Navbar() {
           <a href="#portals" className="hover:text-[#1B7339] transition-colors">
             Portals
           </a>
+          <Link href="/verify" className="hover:text-[#1B7339] transition-colors">
+            Check a certificate
+          </Link>
         </div>
 
         {/* Sign In CTA */}
         <div className="flex items-center gap-3">
           <Link
-            href="/auth"
+            href={portal ?? "/auth"}
             className="text-[12.5px] sm:text-[13px] font-semibold text-white bg-[#1B7339] px-4 py-2 sm:px-5 sm:py-2.5 rounded-[2px] hover:bg-[#12562b] transition-colors shadow-none text-center"
           >
-            Sign In
+            {portal ? "Go to my portal" : "Sign In"}
           </Link>
 
           {/* Mobile Menu Toggle */}
@@ -95,6 +108,9 @@ export function Navbar() {
           >
             Portals
           </a>
+          <Link href="/verify" onClick={() => setMobileMenuOpen(false)} className="py-1.5 hover:text-[#1B7339] transition-colors">
+            Check a certificate
+          </Link>
         </div>
       )}
     </nav>

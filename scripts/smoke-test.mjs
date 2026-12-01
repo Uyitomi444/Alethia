@@ -49,7 +49,7 @@ async function run() {
   }
 
   // 5. Protected APIs return 401 when logged out
-  for (const p of ["/api/proctor/stations", "/api/psychiatrist/queue", "/api/agency/roster", "/api/auth/me", "/api/certificates/ALT-0000-TEST"]) {
+  for (const p of ["/api/proctor", "/api/psychiatrist", "/api/agency", "/api/auth/me", "/api/files/certificates/ALT-0000-TEST.pdf"]) {
     const r = await get(p);
     check(`${p} → 401 logged out`, r.res.status === 401, `status ${r.res.status}`);
   }
@@ -59,7 +59,7 @@ async function run() {
   const pp = station.res.headers.get("permissions-policy") || "";
   check("/officer-station loads (200)", station.res.status === 200, `status ${station.res.status}`);
   check("/officer-station allows camera+microphone for self", /camera=\(self\)/.test(pp) && /microphone=\(self\)/.test(pp), pp || "missing");
-  const session = await get("/api/officer-station/session");
+  const session = await get("/api/station");
   let sessionBody = {};
   try {
     sessionBody = JSON.parse(session.text);
@@ -70,9 +70,10 @@ async function run() {
   const verify = await get("/api/verify/ALT-0000-DOES-NOT-EXIST");
   check("Unknown certificate → 404 on /api/verify", verify.res.status === 404, `status ${verify.res.status}`);
 
-  // 8. Certificate page redirects to public status page when logged out
-  const cert = await get("/certificates/ALT-0000-TEST");
-  check("/certificates/<no> → /verify?code= when logged out", (cert.res.headers.get("location") || "").includes("/verify?code="), cert.res.headers.get("location") || `status ${cert.res.status}`);
+  // 8. Wrong password gets the friendly message
+  const login = await fetch(base + "/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "nobody@alethia.test", password: "wrong-password" }) });
+  const loginBody = await login.json().catch(() => ({}));
+  check("Wrong password → 401 'Wrong email or password.'", login.status === 401 && loginBody.error === "Wrong email or password.", `${login.status} ${loginBody.error}`);
 
   // 9. HTTPS redirect (only meaningful for https bases)
   if (base.startsWith("https://")) {
